@@ -3,8 +3,19 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function ProfileScreen() {
+  const { user, authenticated, logout } = useAuth();
+
+  const displayName = user?.name?.trim() || user?.email || 'Guest User';
+  const initial = displayName.charAt(0).toUpperCase();
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace('/(auth)/login');
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Text style={styles.header}>Profile</Text>
@@ -12,15 +23,24 @@ export default function ProfileScreen() {
       <View style={styles.content}>
         <View style={styles.card}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>G</Text>
+            <Text style={styles.avatarText}>{authenticated ? initial : 'G'}</Text>
           </View>
-          <Text style={styles.name}>Guest User</Text>
-          <Text style={styles.meta}>Not signed in</Text>
+          <Text style={styles.name}>{authenticated ? displayName : 'Guest User'}</Text>
+          <Text style={styles.meta}>
+            {authenticated ? (user?.email ?? 'Free plan') : 'Not signed in'}
+          </Text>
+          {authenticated ? <Text style={styles.plan}>Free plan</Text> : null}
         </View>
 
-        <Pressable style={styles.button} onPress={() => router.push('/login')}>
-          <Text style={styles.buttonText}>Login / Register</Text>
-        </Pressable>
+        {authenticated ? (
+          <Pressable style={styles.button} onPress={handleLogout}>
+            <Text style={styles.logoutText}>Logout</Text>
+          </Pressable>
+        ) : (
+          <Pressable style={styles.button} onPress={() => router.push('/(auth)/login')}>
+            <Text style={styles.buttonText}>Login / Register</Text>
+          </Pressable>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -75,6 +95,11 @@ const styles = StyleSheet.create({
     color: Colors.textSubtle,
     fontSize: 14,
   },
+  plan: {
+    color: Colors.accent,
+    fontSize: 13,
+    fontWeight: '600',
+  },
   button: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.pill,
@@ -83,6 +108,11 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: Colors.primary,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  logoutText: {
+    color: Colors.danger,
     fontSize: 15,
     fontWeight: '600',
   },

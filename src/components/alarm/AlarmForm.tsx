@@ -14,6 +14,7 @@ type AlarmFormProps = {
   initialValues?: Partial<AlarmFormValues>;
   submitLabel: string;
   onSubmit: (values: AlarmFormValues) => void;
+  submitting?: boolean;
 };
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -23,7 +24,7 @@ type FormErrors = {
   time?: string;
 };
 
-export function AlarmForm({ initialValues, submitLabel, onSubmit }: AlarmFormProps) {
+export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: AlarmFormProps) {
   const [label, setLabel] = useState(initialValues?.label ?? '');
   const [time, setTime] = useState(initialValues?.time ?? '');
   const [repeatDays, setRepeatDays] = useState<RepeatDay[]>(initialValues?.repeatDays ?? []);
@@ -89,7 +90,11 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit }: AlarmFormPro
       </View>
 
       <View style={styles.submit}>
-        <AppButton title={submitLabel} onPress={handleSubmit} />
+        <AppButton
+          title={submitting ? 'Menyimpan...' : submitLabel}
+          onPress={handleSubmit}
+          disabled={submitting}
+        />
       </View>
     </View>
   );

@@ -1,17 +1,18 @@
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
-import type { Alarm, RepeatDay } from '@/types/alarm';
+import type { Alarm } from '@/types/alarm';
 
 type AlarmCardProps = {
   alarm: Alarm;
   onPress?: () => void;
+  onLongPress?: () => void;
   onToggle?: (value: boolean) => void;
 };
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function formatRepeat(days: RepeatDay[]) {
+function formatRepeat(days: number[]) {
   if (days.length === 0) return 'Once';
   if (days.length === 7) return 'Every day';
   return [...days]
@@ -20,10 +21,11 @@ function formatRepeat(days: RepeatDay[]) {
     .join(' ');
 }
 
-export function AlarmCard({ alarm, onPress, onToggle }: AlarmCardProps) {
+export function AlarmCard({ alarm, onPress, onLongPress, onToggle }: AlarmCardProps) {
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.main}>
         <Text style={[styles.time, !alarm.isActive && styles.inactive]}>{alarm.time}</Text>
@@ -32,7 +34,7 @@ export function AlarmCard({ alarm, onPress, onToggle }: AlarmCardProps) {
           <Text style={[styles.target, !alarm.isActive && styles.inactive]}>
             {alarm.targetObject === 'random'
               ? '🎲 Random target'
-              : `${alarm.targetObjectEmoji ?? '📦'} ${alarm.targetObjectName}`}
+              : `${alarm.targetObjectEmoji ?? '📦'} ${alarm.targetObjectName ?? alarm.targetObject}`}
           </Text>
         </View>
         <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>

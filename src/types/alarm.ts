@@ -2,13 +2,16 @@ export type RepeatDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export type Alarm = {
   id: number;
+  userId?: number;
   label: string;
   time: string; // HH:MM
-  targetObject: string;
-  targetObjectName: string;
+  targetObject: string; // usually "random"
+  targetObjectName?: string;
   targetObjectEmoji?: string;
   isActive: boolean;
-  repeatDays: RepeatDay[];
+  repeatDays: number[];
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type AlarmFormValues = {

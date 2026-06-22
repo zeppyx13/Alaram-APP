@@ -1,33 +1,95 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmForm } from '@/components/alarm/AlarmForm';
 import { AppButton } from '@/components/ui/AppButton';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Spacing } from '@/constants/theme';
-import type { AlarmFormValues } from '@/types/alarm';
-
-// Dummy initial values for the UI-only phase. Real data arrives from the API later.
-const DUMMY_INITIAL: AlarmFormValues = {
-  label: 'Alarm Pagi',
-  time: '07:30',
-  targetObject: 'random',
-  repeatDays: [1, 2, 3, 4, 5],
-  isActive: true,
-};
+import { deleteAlarm, getAlarmById, updateAlarm } from '@/services/api';
+import type { AlarmFormValues, RepeatDay } from '@/types/alarm';
+import { getApiErrorMessage } from '@/utils/api-error';
+import { normalizeAlarm } from '@/utils/alarm';
 
 export default function EditAlarmScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const alarmId = Number(id);
 
-  const handleSubmit = (values: AlarmFormValues) => {
-    console.log('Update alarm', id, values);
-    router.back();
+  const [initialValues, setInitialValues] = useState<AlarmFormValues | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const alarm = normalizeAlarm(await getAlarmById(alarmId));
+        if (active) {
+          setInitialValues({
+            label: alarm.label,
+            time: alarm.time,
+            targetObject: alarm.targetObject,
+            repeatDays: alarm.repeatDays as RepeatDay[],
+            isActive: alarm.isActive,
+          });
+        }
+      } catch (err) {
+        if (active) setLoadError(getApiErrorMessage(err, 'Gagal memuat alarm'));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [alarmId]);
+
+  const handleSubmit = async (values: AlarmFormValues) => {
+    setSubmitting(true);
+    try {
+      await updateAlarm(alarmId, {
+        label: values.label,
+        time: values.time,
+        targetObject: 'random',
+        repeatDays: values.repeatDays,
+        isActive: values.isActive,
+      });
+      router.replace('/(tabs)/home');
+    } catch (err) {
+      Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menyimpan alarm'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleDelete = () => {
-    console.log('Delete alarm', id);
-    router.back();
+    Alert.alert('Hapus alarm', 'Yakin ingin menghapus alarm ini?', [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteAlarm(alarmId);
+            router.replace('/(tabs)/home');
+          } catch (err) {
+            Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menghapus alarm'));
+          }
+        },
+      },
+    ]);
   };
 
   return (
@@ -42,20 +104,31 @@ export default function EditAlarmScreen() {
         }
       />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
-        <AlarmForm
-          initialValues={DUMMY_INITIAL}
-          submitLabel="Simpan Perubahan"
-          onSubmit={handleSubmit}
-        />
-
-        <View style={styles.deleteBlock}>
-          <AppButton title="Hapus Alarm" variant="danger" onPress={handleDelete} />
+      {loading ? (
+        <View style={styles.stateBox}>
+          <ActivityIndicator color={Colors.primary} size="large" />
         </View>
-      </ScrollView>
+      ) : loadError ? (
+        <View style={styles.stateBox}>
+          <Text style={styles.errorText}>{loadError}</Text>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <AlarmForm
+            initialValues={initialValues ?? undefined}
+            submitLabel="Simpan Perubahan"
+            onSubmit={handleSubmit}
+            submitting={submitting}
+          />
+
+          <View style={styles.deleteBlock}>
+            <AppButton title="Hapus Alarm" variant="danger" onPress={handleDelete} />
+          </View>
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
@@ -72,6 +145,17 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xxxl,
+  },
+  stateBox: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.xl,
+  },
+  errorText: {
+    color: Colors.danger,
+    fontSize: 15,
+    textAlign: 'center',
   },
   deleteBlock: {
     marginTop: Spacing.xl,

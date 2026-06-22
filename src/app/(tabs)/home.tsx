@@ -1,37 +1,31 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmCard } from '@/components/alarm/AlarmCard';
+import { AppButton } from '@/components/ui/AppButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import type { Alarm } from '@/types/alarm';
-
-const DUMMY_ALARMS: Alarm[] = [
-  {
-    id: 1,
-    label: 'Alarm Pagi',
-    time: '07:30',
-    targetObject: 'random',
-    targetObjectName: 'Random Object',
-    isActive: true,
-    repeatDays: [1, 2, 3, 4, 5],
-  },
-  {
-    id: 2,
-    label: 'Bangun Kuliah',
-    time: '05:45',
-    targetObject: 'random',
-    targetObjectName: 'Random Object',
-    isActive: false,
-    repeatDays: [],
-  },
-];
+import { useAlarms } from '@/hooks/use-alarms';
 
 export default function HomeScreen() {
-  const [alarms, setAlarms] = useState<Alarm[]>(DUMMY_ALARMS);
+  const { alarms, loading, error, fetchAlarms, deleteExistingAlarm, toggleAlarm } = useAlarms();
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchAlarms();
+    }, [fetchAlarms]),
+  );
 
   const nextAlarm = useMemo(() => {
     return alarms
@@ -39,8 +33,91 @@ export default function HomeScreen() {
       .sort((a, b) => a.time.localeCompare(b.time))[0];
   }, [alarms]);
 
-  const toggleAlarm = (id: number, value: boolean) => {
-    setAlarms((prev) => prev.map((a) => (a.id === id ? { ...a, isActive: value } : a)));
+  const handleToggle = async (id: number, value: boolean) => {
+    try {
+      await toggleAlarm(id, value);
+    } catch (err) {
+      Alert.alert('Gagal', err instanceof Error ? err.message : 'Gagal mengubah status alarm');
+    }
+  };
+
+  const handleDelete = (id: number, label: string) => {
+    Alert.alert('Hapus alarm', `Hapus "${label}"?`, [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteExistingAlarm(id);
+          } catch {
+            Alert.alert('Gagal', 'Gagal menghapus alarm');
+          }
+        },
+      },
+    ]);
+  };
+
+  const renderBody = () => {
+    if (loading && alarms.length === 0) {
+      return (
+        <View style={styles.stateBox}>
+          <ActivityIndicator color={Colors.primary} size="large" />
+        </View>
+      );
+    }
+
+    if (error && alarms.length === 0) {
+      return (
+        <View style={styles.stateBox}>
+          <Text style={styles.errorText}>{error}</Text>
+          <View style={styles.retry}>
+            <AppButton title="Coba lagi" onPress={fetchAlarms} fullWidth={false} />
+          </View>
+        </View>
+      );
+    }
+
+    if (alarms.length === 0) {
+      return (
+        <EmptyState
+          icon="⏰"
+          title="Belum ada alarm"
+          description="Tambah alarm pertama. Objek scan dipilih acak saat alarm berbunyi."
+          actionTitle="Buat Alarm"
+          onActionPress={() => router.push('/create-alarm')}
+        />
+      );
+    }
+
+    return (
+      <>
+        <View style={styles.nextCard}>
+          <Text style={styles.nextLabel}>Next alarm</Text>
+          <Text style={styles.nextTime}>{nextAlarm ? nextAlarm.time : '--:--'}</Text>
+          <Text style={styles.nextMeta}>
+            {nextAlarm ? `${nextAlarm.label} · scan 🎲 random target` : 'Tidak ada alarm aktif'}
+          </Text>
+        </View>
+
+        <View style={styles.list}>
+          {alarms.map((alarm) => (
+            <AlarmCard
+              key={alarm.id}
+              alarm={alarm}
+              onPress={() =>
+                router.push({
+                  pathname: '/edit-alarm/[id]',
+                  params: { id: String(alarm.id) },
+                })
+              }
+              onToggle={(value) => handleToggle(alarm.id, value)}
+              onLongPress={() => handleDelete(alarm.id, alarm.label)}
+            />
+          ))}
+        </View>
+      </>
+    );
   };
 
   return (
@@ -61,43 +138,7 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {alarms.length === 0 ? (
-          <EmptyState
-            icon="⏰"
-            title="Belum ada alarm"
-            description="Tambah alarm pertama dan pilih objek yang harus discan untuk mematikannya."
-            actionTitle="Buat Alarm"
-            onActionPress={() => router.push('/create-alarm')}
-          />
-        ) : (
-          <>
-            <View style={styles.nextCard}>
-              <Text style={styles.nextLabel}>Next alarm</Text>
-              <Text style={styles.nextTime}>{nextAlarm ? nextAlarm.time : '--:--'}</Text>
-              <Text style={styles.nextMeta}>
-                {nextAlarm
-                  ? `${nextAlarm.label} · scan 🎲 random target`
-                  : 'Tidak ada alarm aktif'}
-              </Text>
-            </View>
-
-            <View style={styles.list}>
-              {alarms.map((alarm) => (
-                <AlarmCard
-                  key={alarm.id}
-                  alarm={alarm}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/edit-alarm/[id]',
-                      params: { id: String(alarm.id) },
-                    })
-                  }
-                  onToggle={(value) => toggleAlarm(alarm.id, value)}
-                />
-              ))}
-            </View>
-          </>
-        )}
+        {renderBody()}
       </ScrollView>
     </SafeAreaView>
   );
@@ -128,6 +169,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xxxl,
     gap: Spacing.xl,
+  },
+  stateBox: {
+    paddingVertical: Spacing.xxxl,
+    alignItems: 'center',
+    gap: Spacing.lg,
+  },
+  errorText: {
+    color: Colors.danger,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  retry: {
+    marginTop: Spacing.sm,
   },
   nextCard: {
     backgroundColor: Colors.surface,

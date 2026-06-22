@@ -1,17 +1,35 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmForm } from '@/components/alarm/AlarmForm';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Spacing } from '@/constants/theme';
+import { useAlarms } from '@/hooks/use-alarms';
 import type { AlarmFormValues } from '@/types/alarm';
+import { getApiErrorMessage } from '@/utils/api-error';
 
 export default function CreateAlarmScreen() {
-  const handleSubmit = (values: AlarmFormValues) => {
-    // UI-only phase: no backend, no scheduling.
-    console.log('Create alarm:', values);
-    router.back();
+  const { createNewAlarm } = useAlarms();
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (values: AlarmFormValues) => {
+    setSubmitting(true);
+    try {
+      await createNewAlarm({
+        label: values.label,
+        time: values.time,
+        targetObject: 'random',
+        repeatDays: values.repeatDays,
+        isActive: values.isActive,
+      });
+      router.replace('/(tabs)/home');
+    } catch (err) {
+      Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menyimpan alarm'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -31,7 +49,7 @@ export default function CreateAlarmScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         <View>
-          <AlarmForm submitLabel="Simpan Alarm" onSubmit={handleSubmit} />
+          <AlarmForm submitLabel="Simpan Alarm" onSubmit={handleSubmit} submitting={submitting} />
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -1,9 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppInput } from '@/components/ui/AppInput';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
+import { getApiErrorMessage } from '@/utils/api-error';
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -11,6 +15,29 @@ function goBack() {
 }
 
 export default function LoginScreen() {
+  const { login } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!email.trim() || !password) {
+      setError('Email dan password wajib diisi');
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+    try {
+      await login(email.trim(), password);
+      router.replace('/(tabs)/home');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Email atau password salah'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <Pressable style={styles.back} onPress={goBack} hitSlop={12} accessibilityLabel="Kembali">
@@ -24,15 +51,30 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.formCard}>
-          <View style={styles.inputPlaceholder}>
-            <Text style={styles.placeholderText}>Email</Text>
-          </View>
-          <View style={styles.inputPlaceholder}>
-            <Text style={styles.placeholderText}>Password</Text>
-          </View>
+          <AppInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Email"
+            keyboardType="email-address"
+          />
+          <AppInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Password"
+            secureTextEntry
+          />
 
-          <Pressable style={styles.button}>
-            <Text style={styles.buttonText}>Log In</Text>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <Pressable
+            style={[styles.button, submitting && styles.buttonDisabled]}
+            onPress={handleSubmit}
+            disabled={submitting}>
+            {submitting ? (
+              <ActivityIndicator color={Colors.darkBrown} />
+            ) : (
+              <Text style={styles.buttonText}>Log In</Text>
+            )}
           </Pressable>
         </View>
 
@@ -87,15 +129,9 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     gap: Spacing.lg,
   },
-  inputPlaceholder: {
-    backgroundColor: Colors.surfaceSoft,
-    borderRadius: Radius.md,
-    paddingVertical: Spacing.lg,
-    paddingHorizontal: Spacing.lg,
-  },
-  placeholderText: {
-    color: Colors.textSubtle,
-    fontSize: 15,
+  error: {
+    color: Colors.danger,
+    fontSize: 13,
   },
   button: {
     backgroundColor: Colors.primary,
@@ -103,6 +139,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.lg,
     alignItems: 'center',
     marginTop: Spacing.sm,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   buttonText: {
     color: Colors.darkBrown,

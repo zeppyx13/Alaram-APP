@@ -2,10 +2,11 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { Colors } from '@/constants/theme';
+import { AuthProvider } from '@/hooks/use-auth';
 
 export default function RootLayout() {
   return (
-    <>
+    <AuthProvider>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -19,6 +20,6 @@ export default function RootLayout() {
         <Stack.Screen name="edit-alarm/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="scan" />
       </Stack>
-    </>
+    </AuthProvider>
   );
 }

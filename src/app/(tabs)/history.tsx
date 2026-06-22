@@ -1,15 +1,94 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Spacing } from '@/constants/theme';
+import { AppButton } from '@/components/ui/AppButton';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useLogs } from '@/hooks/use-logs';
+import type { AlarmLog } from '@/types/api';
+
+function formatDateTime(value?: string | null): string {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString();
+}
+
+function LogCard({ log }: { log: AlarmLog }) {
+  const dismissed = !!log.dismissedAt;
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardHead}>
+        <Text style={styles.cardTitle}>{log.alarm?.label ?? `Alarm #${log.alarmId}`}</Text>
+        <View style={[styles.badge, dismissed ? styles.badgeOk : styles.badgePending]}>
+          <Text style={styles.badgeText}>{dismissed ? log.method : 'pending'}</Text>
+        </View>
+      </View>
+      {log.alarm?.time ? <Text style={styles.cardTime}>{log.alarm.time}</Text> : null}
+      <Text style={styles.cardMeta}>Berbunyi: {formatDateTime(log.triggeredAt)}</Text>
+      {dismissed ? (
+        <Text style={styles.cardMeta}>Dimatikan: {formatDateTime(log.dismissedAt)}</Text>
+      ) : null}
+    </View>
+  );
+}
 
 export default function HistoryScreen() {
+  const { logs, loading, error, fetchLogs } = useLogs();
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchLogs();
+    }, [fetchLogs]),
+  );
+
+  const renderBody = () => {
+    if (loading && logs.length === 0) {
+      return (
+        <View style={styles.stateBox}>
+          <ActivityIndicator color={Colors.primary} size="large" />
+        </View>
+      );
+    }
+
+    if (error && logs.length === 0) {
+      return (
+        <View style={styles.stateBox}>
+          <Text style={styles.errorText}>{error}</Text>
+          <View style={styles.retry}>
+            <AppButton title="Coba lagi" onPress={fetchLogs} fullWidth={false} />
+          </View>
+        </View>
+      );
+    }
+
+    if (logs.length === 0) {
+      return (
+        <EmptyState
+          icon="🕓"
+          title="Belum ada riwayat"
+          description="Riwayat alarm yang berbunyi akan muncul di sini."
+        />
+      );
+    }
+
+    return (
+      <View style={styles.list}>
+        {logs.map((log) => (
+          <LogCard key={log.id} log={log} />
+        ))}
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Text style={styles.header}>History</Text>
-      <View style={styles.empty}>
-        <Text style={styles.emptyText}>No alarm history yet.</Text>
-      </View>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {renderBody()}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -26,13 +105,70 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.lg,
   },
-  empty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  content: {
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.xl,
+    paddingBottom: Spacing.xxxl,
   },
-  emptyText: {
-    color: Colors.textSubtle,
+  stateBox: {
+    paddingVertical: Spacing.xxxl,
+    alignItems: 'center',
+    gap: Spacing.lg,
+  },
+  errorText: {
+    color: Colors.danger,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  retry: {
+    marginTop: Spacing.sm,
+  },
+  list: {
+    gap: Spacing.lg,
+  },
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
+    gap: Spacing.xs,
+  },
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cardTitle: {
+    color: Colors.text,
     fontSize: 16,
+    fontWeight: '700',
+    flex: 1,
+  },
+  cardTime: {
+    color: Colors.primarySoft,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  cardMeta: {
+    color: Colors.textSubtle,
+    fontSize: 13,
+  },
+  badge: {
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 2,
+  },
+  badgeOk: {
+    backgroundColor: Colors.surfaceSoft,
+  },
+  badgePending: {
+    backgroundColor: Colors.surface,
+  },
+  badgeText: {
+    color: Colors.accent,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
 });
