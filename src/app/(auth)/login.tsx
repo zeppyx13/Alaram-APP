@@ -19,7 +19,7 @@ export default function LoginScreen() {
 
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>FAlaram</Text>
+          <Text style={styles.title}>SnapWake</Text>
           <Text style={styles.subtitle}>Wake up by scanning your real world.</Text>
         </View>
 
