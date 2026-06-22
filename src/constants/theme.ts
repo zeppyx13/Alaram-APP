@@ -1,65 +1,67 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * FAlaram design tokens — dark only.
+ *
+ * Single source of truth for colors, spacing, radii, fonts and shadows.
+ * Screens must consume these tokens instead of hardcoding raw hex values.
+ *
+ * Font note: target font is "Alan Sans" but no asset is bundled yet.
+ * Tokens point at the system font for now; swap them once the font files
+ * land under `assets/fonts` and are loaded via `expo-font`.
  */
 
-import '@/global.css';
-
-import { Platform } from 'react-native';
-
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
+  background: '#0D2B2B',
+  backgroundDeep: '#082020',
+  surface: '#123C3C',
+  surfaceSoft: '#1A4646',
+  card: '#123C3C',
+  cardWarm: '#BA9C70',
+  primary: '#E2C293',
+  primarySoft: '#F4E0C0',
+  accent: '#BA9C70',
+  darkBrown: '#332813',
+  text: '#F4E0C0',
+  textMuted: '#BA9C70',
+  textSubtle: 'rgba(244, 224, 192, 0.68)',
+  border: 'rgba(244, 224, 192, 0.10)',
+  overlay: 'rgba(0, 0, 0, 0.35)',
+  white: '#FFFFFF',
+  black: '#000000',
 } as const;
-
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
 
 export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+  xxxl: 40,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Radius = {
+  sm: 10,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  pill: 999,
+} as const;
+
+export const Fonts = {
+  regular: 'System',
+  medium: 'System',
+  semibold: 'System',
+  bold: 'System',
+} as const;
+
+export const Shadows = {
+  card: {
+    shadowColor: '#000000',
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+} as const;
+
+export type ColorToken = keyof typeof Colors;

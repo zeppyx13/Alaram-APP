@@ -1,0 +1,106 @@
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Colors, Radius, Spacing } from '@/constants/theme';
+
+export default function LoginScreen() {
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>FAlaram</Text>
+          <Text style={styles.subtitle}>Wake up by scanning your real world.</Text>
+        </View>
+
+        <View style={styles.formCard}>
+          <View style={styles.inputPlaceholder}>
+            <Text style={styles.placeholderText}>Email</Text>
+          </View>
+          <View style={styles.inputPlaceholder}>
+            <Text style={styles.placeholderText}>Password</Text>
+          </View>
+
+          <Pressable style={styles.button}>
+            <Text style={styles.buttonText}>Log In</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>No account yet? </Text>
+          <Link href="/(auth)/register" style={styles.link}>
+            Create one
+          </Link>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: Spacing.xl,
+    justifyContent: 'center',
+    gap: Spacing.xxl,
+  },
+  header: {
+    gap: Spacing.sm,
+    alignItems: 'center',
+  },
+  title: {
+    color: Colors.primary,
+    fontSize: 44,
+    fontWeight: '700',
+  },
+  subtitle: {
+    color: Colors.textSubtle,
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  formCard: {
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.xl,
+    gap: Spacing.lg,
+  },
+  inputPlaceholder: {
+    backgroundColor: Colors.surfaceSoft,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+  },
+  placeholderText: {
+    color: Colors.textSubtle,
+    fontSize: 15,
+  },
+  button: {
+    backgroundColor: Colors.primary,
+    borderRadius: Radius.pill,
+    paddingVertical: Spacing.lg,
+    alignItems: 'center',
+    marginTop: Spacing.sm,
+  },
+  buttonText: {
+    color: Colors.darkBrown,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  footerText: {
+    color: Colors.textSubtle,
+  },
+  link: {
+    color: Colors.primary,
+    fontWeight: '600',
+  },
+});
