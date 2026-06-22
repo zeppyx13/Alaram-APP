@@ -19,7 +19,7 @@ export default function ProfileScreen() {
         </View>
 
         <Pressable style={styles.button} onPress={() => router.push('/login')}>
-          <Text style={styles.buttonText}>Login</Text>
+          <Text style={styles.buttonText}>Login / Register</Text>
         </Pressable>
       </View>
     </SafeAreaView>

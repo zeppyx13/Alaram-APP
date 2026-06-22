@@ -1,12 +1,22 @@
-import { Link } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Link, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/(tabs)/home');
+}
+
 export default function RegisterScreen() {
   return (
     <SafeAreaView style={styles.safe}>
+      <Pressable style={styles.back} onPress={goBack} hitSlop={12} accessibilityLabel="Kembali">
+        <Ionicons name="arrow-back" size={24} color={Colors.primary} />
+      </Pressable>
+
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.title}>Create Account</Text>
@@ -44,6 +54,13 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  back: {
+    position: 'absolute',
+    top: Spacing.md,
+    left: Spacing.lg,
+    zIndex: 10,
+    padding: Spacing.sm,
   },
   container: {
     flex: 1,

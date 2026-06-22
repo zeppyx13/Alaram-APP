@@ -12,7 +12,7 @@ import type { AlarmFormValues } from '@/types/alarm';
 const DUMMY_INITIAL: AlarmFormValues = {
   label: 'Alarm Pagi',
   time: '07:30',
-  targetObject: 'bottle',
+  targetObject: 'random',
   repeatDays: [1, 2, 3, 4, 5],
   isActive: true,
 };

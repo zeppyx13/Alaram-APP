@@ -14,9 +14,8 @@ const DUMMY_ALARMS: Alarm[] = [
     id: 1,
     label: 'Alarm Pagi',
     time: '07:30',
-    targetObject: 'bottle',
-    targetObjectName: 'Botol Minum',
-    targetObjectEmoji: '🍶',
+    targetObject: 'random',
+    targetObjectName: 'Random Object',
     isActive: true,
     repeatDays: [1, 2, 3, 4, 5],
   },
@@ -24,9 +23,8 @@ const DUMMY_ALARMS: Alarm[] = [
     id: 2,
     label: 'Bangun Kuliah',
     time: '05:45',
-    targetObject: 'book',
-    targetObjectName: 'Buku',
-    targetObjectEmoji: '📖',
+    targetObject: 'random',
+    targetObjectName: 'Random Object',
     isActive: false,
     repeatDays: [],
   },
@@ -78,7 +76,7 @@ export default function HomeScreen() {
               <Text style={styles.nextTime}>{nextAlarm ? nextAlarm.time : '--:--'}</Text>
               <Text style={styles.nextMeta}>
                 {nextAlarm
-                  ? `${nextAlarm.label} · scan ${nextAlarm.targetObjectName}`
+                  ? `${nextAlarm.label} · scan 🎲 random target`
                   : 'Tidak ada alarm aktif'}
               </Text>
             </View>

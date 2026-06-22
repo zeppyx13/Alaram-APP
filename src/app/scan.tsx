@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,6 +7,14 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 // Camera + COCO-SSD object detection land in a later phase.
 // Do NOT import expo-camera or TensorFlow here yet.
 export default function ScanScreen() {
+  // Params delivered when an alarm rings. Random target resolved by caller.
+  useLocalSearchParams<{
+    alarmId?: string;
+    targetObject?: string;
+    targetName?: string;
+    targetEmoji?: string;
+  }>();
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.headerRow}>
@@ -19,7 +27,10 @@ export default function ScanScreen() {
 
       <View style={styles.content}>
         <View style={styles.viewfinder}>
-          <Text style={styles.viewfinderText}>Camera scan will be implemented later.</Text>
+          <Text style={styles.viewfinderTitle}>Scan screen coming soon</Text>
+          <Text style={styles.viewfinderText}>
+            Random target will appear here when alarm rings.
+          </Text>
         </View>
       </View>
     </SafeAreaView>
@@ -64,6 +75,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.xl,
+    gap: Spacing.sm,
+  },
+  viewfinderTitle: {
+    color: Colors.primarySoft,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   viewfinderText: {
     color: Colors.textSubtle,

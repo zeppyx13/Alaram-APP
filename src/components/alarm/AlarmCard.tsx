@@ -30,7 +30,9 @@ export function AlarmCard({ alarm, onPress, onToggle }: AlarmCardProps) {
         <Text style={[styles.label, !alarm.isActive && styles.inactive]}>{alarm.label}</Text>
         <View style={styles.metaRow}>
           <Text style={[styles.target, !alarm.isActive && styles.inactive]}>
-            {alarm.targetObjectEmoji ?? '📦'} {alarm.targetObjectName}
+            {alarm.targetObject === 'random'
+              ? '🎲 Random target'
+              : `${alarm.targetObjectEmoji ?? '📦'} ${alarm.targetObjectName}`}
           </Text>
         </View>
         <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>

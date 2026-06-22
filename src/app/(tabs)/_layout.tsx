@@ -15,7 +15,7 @@ export default function TabsLayout() {
           borderTopWidth: 1,
         },
         tabBarActiveTintColor: Colors.primarySoft,
-        tabBarInactiveTintColor: Colors.textMuted,
+        tabBarInactiveTintColor: Colors.accent,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
       }}>
       <Tabs.Screen
