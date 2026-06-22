@@ -19,6 +19,7 @@ import { deleteAlarm, getAlarmById, updateAlarm } from '@/services/api';
 import type { AlarmFormValues, RepeatDay } from '@/types/alarm';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { normalizeAlarm } from '@/utils/alarm';
+import { syncAlarmSchedule, unscheduleAlarm } from '@/utils/alarm-runtime';
 
 export default function EditAlarmScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -59,13 +60,16 @@ export default function EditAlarmScreen() {
   const handleSubmit = async (values: AlarmFormValues) => {
     setSubmitting(true);
     try {
-      await updateAlarm(alarmId, {
-        label: values.label,
-        time: values.time,
-        targetObject: 'random',
-        repeatDays: values.repeatDays,
-        isActive: values.isActive,
-      });
+      const updated = normalizeAlarm(
+        await updateAlarm(alarmId, {
+          label: values.label,
+          time: values.time,
+          targetObject: 'random',
+          repeatDays: values.repeatDays,
+          isActive: values.isActive,
+        }),
+      );
+      await syncAlarmSchedule(updated);
       router.replace('/(tabs)/home');
     } catch (err) {
       Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menyimpan alarm'));
@@ -83,6 +87,7 @@ export default function EditAlarmScreen() {
         onPress: async () => {
           try {
             await deleteAlarm(alarmId);
+            await unscheduleAlarm(alarmId);
             router.replace('/(tabs)/home');
           } catch (err) {
             Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menghapus alarm'));

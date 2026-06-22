@@ -3,10 +3,18 @@ import { StatusBar } from 'expo-status-bar';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider } from '@/hooks/use-auth';
+import { useNotifications } from '@/hooks/use-notifications';
+
+// Boots notification permissions/channel and handles alarm taps app-wide.
+function RuntimeSetup() {
+  useNotifications();
+  return null;
+}
 
 export default function RootLayout() {
   return (
     <AuthProvider>
+      <RuntimeSetup />
       <StatusBar style="light" />
       <Stack
         screenOptions={{
