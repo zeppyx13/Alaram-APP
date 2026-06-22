@@ -17,7 +17,9 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
-
+CLAUDE.md
+docs/*
+docs/
 # Metro
 .metro-health-check*
 
