@@ -25,6 +25,8 @@ export const Colors = {
   textSubtle: 'rgba(244, 224, 192, 0.68)',
   border: 'rgba(244, 224, 192, 0.10)',
   overlay: 'rgba(0, 0, 0, 0.35)',
+  danger: '#E57373',
+  success: '#8FD6A3',
   white: '#FFFFFF',
   black: '#000000',
 } as const;

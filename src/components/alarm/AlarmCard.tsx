@@ -1,0 +1,97 @@
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
+import type { Alarm, RepeatDay } from '@/types/alarm';
+
+type AlarmCardProps = {
+  alarm: Alarm;
+  onPress?: () => void;
+  onToggle?: (value: boolean) => void;
+};
+
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function formatRepeat(days: RepeatDay[]) {
+  if (days.length === 0) return 'Once';
+  if (days.length === 7) return 'Every day';
+  return [...days]
+    .sort((a, b) => a - b)
+    .map((d) => DAY_LABELS[d])
+    .join(' ');
+}
+
+export function AlarmCard({ alarm, onPress, onToggle }: AlarmCardProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.main}>
+        <Text style={[styles.time, !alarm.isActive && styles.inactive]}>{alarm.time}</Text>
+        <Text style={[styles.label, !alarm.isActive && styles.inactive]}>{alarm.label}</Text>
+        <View style={styles.metaRow}>
+          <Text style={[styles.target, !alarm.isActive && styles.inactive]}>
+            {alarm.targetObjectEmoji ?? '📦'} {alarm.targetObjectName}
+          </Text>
+        </View>
+        <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>
+      </View>
+
+      <Switch
+        value={alarm.isActive}
+        onValueChange={onToggle}
+        trackColor={{ false: Colors.surfaceSoft, true: Colors.accent }}
+        thumbColor={alarm.isActive ? Colors.primarySoft : Colors.textSubtle}
+        ios_backgroundColor={Colors.surfaceSoft}
+      />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.xl,
+    gap: Spacing.lg,
+    ...Shadows.card,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  main: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  time: {
+    color: Colors.text,
+    fontSize: 40,
+    fontWeight: '700',
+  },
+  label: {
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: Spacing.xs,
+  },
+  target: {
+    color: Colors.textMuted,
+    fontSize: 14,
+  },
+  repeat: {
+    color: Colors.textSubtle,
+    fontSize: 13,
+    marginTop: Spacing.xs,
+  },
+  inactive: {
+    opacity: 0.45,
+  },
+});

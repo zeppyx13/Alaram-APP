@@ -1,56 +1,105 @@
 import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
+import { AlarmCard } from '@/components/alarm/AlarmCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import type { Alarm } from '@/types/alarm';
 
-// Dummy data only — no backend wired up in this UI foundation phase.
-const DUMMY_ALARMS = [
-  { id: '1', time: '06:30', label: 'Morning run', target: 'cup', enabled: true },
-  { id: '2', time: '07:15', label: 'Work', target: 'laptop', enabled: true },
-  { id: '3', time: '09:00', label: 'Weekend', target: 'book', enabled: false },
+const DUMMY_ALARMS: Alarm[] = [
+  {
+    id: 1,
+    label: 'Alarm Pagi',
+    time: '07:30',
+    targetObject: 'bottle',
+    targetObjectName: 'Botol Minum',
+    targetObjectEmoji: '🍶',
+    isActive: true,
+    repeatDays: [1, 2, 3, 4, 5],
+  },
+  {
+    id: 2,
+    label: 'Bangun Kuliah',
+    time: '05:45',
+    targetObject: 'book',
+    targetObjectName: 'Buku',
+    targetObjectEmoji: '📖',
+    isActive: false,
+    repeatDays: [],
+  },
 ];
 
 export default function HomeScreen() {
+  const [alarms, setAlarms] = useState<Alarm[]>(DUMMY_ALARMS);
+
+  const nextAlarm = useMemo(() => {
+    return alarms
+      .filter((a) => a.isActive)
+      .sort((a, b) => a.time.localeCompare(b.time))[0];
+  }, [alarms]);
+
+  const toggleAlarm = (id: number, value: boolean) => {
+    setAlarms((prev) => prev.map((a) => (a.id === id ? { ...a, isActive: value } : a)));
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.headerRow}>
-        <Text style={styles.header}>Alarm</Text>
-        <Pressable
-          style={styles.addButton}
-          onPress={() => router.push('/create-alarm')}
-          accessibilityLabel="Create alarm">
-          <Text style={styles.addButtonText}>+</Text>
-        </Pressable>
-      </View>
+      <ScreenHeader
+        title="Alarm"
+        subtitle="Bangun hanya kalau target scan ditemukan."
+        right={
+          <Pressable
+            style={styles.addButton}
+            onPress={() => router.push('/create-alarm')}
+            accessibilityLabel="Buat alarm">
+            <Text style={styles.addButtonText}>+</Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.nextAlarmCard}>
-          <Text style={styles.nextAlarmLabel}>Next alarm</Text>
-          <Text style={styles.nextAlarmTime}>06:30</Text>
-          <Text style={styles.nextAlarmMeta}>Tomorrow · scan a cup to dismiss</Text>
-        </View>
+        {alarms.length === 0 ? (
+          <EmptyState
+            icon="⏰"
+            title="Belum ada alarm"
+            description="Tambah alarm pertama dan pilih objek yang harus discan untuk mematikannya."
+            actionTitle="Buat Alarm"
+            onActionPress={() => router.push('/create-alarm')}
+          />
+        ) : (
+          <>
+            <View style={styles.nextCard}>
+              <Text style={styles.nextLabel}>Next alarm</Text>
+              <Text style={styles.nextTime}>{nextAlarm ? nextAlarm.time : '--:--'}</Text>
+              <Text style={styles.nextMeta}>
+                {nextAlarm
+                  ? `${nextAlarm.label} · scan ${nextAlarm.targetObjectName}`
+                  : 'Tidak ada alarm aktif'}
+              </Text>
+            </View>
 
-        <View style={styles.list}>
-          {DUMMY_ALARMS.map((alarm) => (
-            <Pressable
-              key={alarm.id}
-              style={styles.alarmRow}
-              onPress={() =>
-                router.push({ pathname: '/edit-alarm/[id]', params: { id: alarm.id } })
-              }>
-              <View>
-                <Text style={styles.alarmTime}>{alarm.time}</Text>
-                <Text style={styles.alarmLabel}>
-                  {alarm.label} · {alarm.target}
-                </Text>
-              </View>
-              <View style={[styles.statusDot, alarm.enabled && styles.statusDotOn]} />
-            </Pressable>
-          ))}
-        </View>
+            <View style={styles.list}>
+              {alarms.map((alarm) => (
+                <AlarmCard
+                  key={alarm.id}
+                  alarm={alarm}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/edit-alarm/[id]',
+                      params: { id: String(alarm.id) },
+                    })
+                  }
+                  onToggle={(value) => toggleAlarm(alarm.id, value)}
+                />
+              ))}
+            </View>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -61,24 +110,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  header: {
-    color: Colors.text,
-    fontSize: 28,
-    fontWeight: '700',
-  },
   addButton: {
     width: 44,
     height: 44,
     borderRadius: Radius.pill,
     backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -93,60 +131,31 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxxl,
     gap: Spacing.xl,
   },
-  nextAlarmCard: {
-    backgroundColor: Colors.card,
+  nextCard: {
+    backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
     padding: Spacing.xl,
     borderWidth: 1,
     borderColor: Colors.border,
-    ...Shadows.card,
   },
-  nextAlarmLabel: {
+  nextLabel: {
     color: Colors.textSubtle,
-    fontSize: 14,
+    fontSize: 13,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
-  nextAlarmTime: {
+  nextTime: {
     color: Colors.primarySoft,
     fontSize: 64,
     fontWeight: '700',
     marginTop: Spacing.xs,
   },
-  nextAlarmMeta: {
+  nextMeta: {
     color: Colors.textSubtle,
     fontSize: 15,
     marginTop: Spacing.sm,
   },
   list: {
-    gap: Spacing.md,
-  },
-  alarmRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    paddingVertical: Spacing.lg,
-    paddingHorizontal: Spacing.xl,
-  },
-  alarmTime: {
-    color: Colors.text,
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  alarmLabel: {
-    color: Colors.textSubtle,
-    fontSize: 14,
-    marginTop: Spacing.xs,
-  },
-  statusDot: {
-    width: 12,
-    height: 12,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.border,
-  },
-  statusDotOn: {
-    backgroundColor: Colors.primary,
+    gap: Spacing.lg,
   },
 });

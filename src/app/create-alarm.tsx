@@ -1,25 +1,39 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { AlarmForm } from '@/components/alarm/AlarmForm';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Colors, Spacing } from '@/constants/theme';
+import type { AlarmFormValues } from '@/types/alarm';
 
 export default function CreateAlarmScreen() {
+  const handleSubmit = (values: AlarmFormValues) => {
+    // UI-only phase: no backend, no scheduling.
+    console.log('Create alarm:', values);
+    router.back();
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Text style={styles.back}>Cancel</Text>
-        </Pressable>
-        <Text style={styles.header}>Create Alarm</Text>
-        <View style={styles.spacer} />
-      </View>
+      <ScreenHeader
+        title="Create Alarm"
+        subtitle="Pilih waktu dan objek yang harus discan."
+        right={
+          <Pressable onPress={() => router.back()} hitSlop={12}>
+            <Text style={styles.cancel}>Cancel</Text>
+          </Pressable>
+        }
+      />
 
-      <View style={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.cardText}>Alarm form coming soon.</Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
+        <View>
+          <AlarmForm submitLabel="Simpan Alarm" onSubmit={handleSubmit} />
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -29,41 +43,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  back: {
+  cancel: {
     color: Colors.primary,
     fontSize: 16,
   },
-  header: {
-    color: Colors.text,
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  spacer: {
-    width: 52,
-  },
   content: {
-    padding: Spacing.xl,
-  },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.xl,
-    minHeight: 160,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardText: {
-    color: Colors.textSubtle,
-    fontSize: 15,
+    paddingHorizontal: Spacing.xl,
+    paddingBottom: Spacing.xxxl,
   },
 });
