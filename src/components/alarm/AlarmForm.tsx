@@ -3,6 +3,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
+import { TimePicker } from '@/components/ui/TimePicker';
 import { FREE_SCAN_OBJECTS } from '@/constants/scan-objects';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { AlarmFormValues, RepeatDay } from '@/types/alarm';
@@ -65,14 +66,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit }: AlarmFormPro
         error={errors.label}
       />
 
-      <AppInput
-        label="Waktu (HH:MM)"
-        value={time}
-        onChangeText={setTime}
-        placeholder="07:30"
-        keyboardType="numeric"
-        error={errors.time}
-      />
+      <TimePicker label="Waktu" value={time} onChange={setTime} error={errors.time} />
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Objek Target</Text>

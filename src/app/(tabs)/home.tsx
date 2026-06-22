@@ -48,8 +48,8 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
-        title="Alarm"
-        subtitle="Bangun hanya kalau target scan ditemukan."
+        title="SnapWake"
+        subtitle="Scan the object, smash the sleepiness. and wake up! dont to be lazy"
         right={
           <Pressable
             style={styles.addButton}
