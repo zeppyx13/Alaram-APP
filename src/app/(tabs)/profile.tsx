@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,8 +18,8 @@ export default function ProfileScreen() {
           <Text style={styles.meta}>Not signed in</Text>
         </View>
 
-        <Pressable style={styles.button}>
-          <Text style={styles.buttonText}>Login setup coming soon</Text>
+        <Pressable style={styles.button} onPress={() => router.push('/login')}>
+          <Text style={styles.buttonText}>Login</Text>
         </Pressable>
       </View>
     </SafeAreaView>

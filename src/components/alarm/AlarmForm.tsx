@@ -3,10 +3,10 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
+import { FREE_SCAN_OBJECTS } from '@/constants/scan-objects';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { AlarmFormValues, RepeatDay } from '@/types/alarm';
 
-import { ObjectPicker } from './ObjectPicker';
 import { RepeatDaysSelector } from './RepeatDaysSelector';
 
 type AlarmFormProps = {
@@ -20,13 +20,11 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 type FormErrors = {
   label?: string;
   time?: string;
-  targetObject?: string;
 };
 
 export function AlarmForm({ initialValues, submitLabel, onSubmit }: AlarmFormProps) {
   const [label, setLabel] = useState(initialValues?.label ?? '');
   const [time, setTime] = useState(initialValues?.time ?? '');
-  const [targetObject, setTargetObject] = useState(initialValues?.targetObject ?? '');
   const [repeatDays, setRepeatDays] = useState<RepeatDay[]>(initialValues?.repeatDays ?? []);
   const [isActive, setIsActive] = useState(initialValues?.isActive ?? true);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -39,7 +37,6 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit }: AlarmFormPro
     } else if (!TIME_PATTERN.test(time.trim())) {
       next.time = 'Format waktu harus HH:MM (contoh 07:30).';
     }
-    if (!targetObject) next.targetObject = 'Pilih objek target.';
     return next;
   };
 
@@ -51,7 +48,8 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit }: AlarmFormPro
     onSubmit({
       label: label.trim(),
       time: time.trim(),
-      targetObject,
+      // Target is chosen randomly when the alarm rings, not at creation.
+      targetObject: '',
       repeatDays,
       isActive,
     });
@@ -78,8 +76,22 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit }: AlarmFormPro
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Objek Target</Text>
-        <ObjectPicker value={targetObject} onChange={setTargetObject} />
-        {errors.targetObject ? <Text style={styles.error}>{errors.targetObject}</Text> : null}
+        <View style={styles.randomCard}>
+          <Text style={styles.randomTitle}>🎲 Target Acak</Text>
+          <Text style={styles.randomBody}>
+            Objek scan dipilih otomatis dan acak saat alarm berbunyi. Kamu tidak perlu memilih
+            sekarang.
+          </Text>
+          <View style={styles.randomChips}>
+            {FREE_SCAN_OBJECTS.map((item) => (
+              <View key={item.cocoLabel} style={styles.randomChip}>
+                <Text style={styles.randomChipText}>
+                  {item.emoji} {item.nameId}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
       </View>
 
       <View style={styles.section}>
@@ -128,9 +140,40 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.lg,
   },
-  error: {
-    color: Colors.danger,
+  randomCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  randomTitle: {
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  randomBody: {
+    color: Colors.textMuted,
     fontSize: 13,
+    lineHeight: 19,
+  },
+  randomChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
+  },
+  randomChip: {
+    backgroundColor: Colors.surfaceSoft,
+    borderRadius: Radius.pill,
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+  },
+  randomChipText: {
+    color: Colors.primarySoft,
+    fontSize: 13,
+    fontWeight: '600',
   },
   submit: {
     marginTop: Spacing.sm,
