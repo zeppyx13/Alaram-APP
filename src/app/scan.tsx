@@ -1,20 +1,37 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useLocalSearchParams } from 'expo-router';
+import * as cocoSsd from '@tensorflow-models/coco-ssd';
 import * as tf from '@tensorflow/tfjs';
+import { cameraWithTensors } from '@tensorflow/tfjs-react-native';
+import { Camera, CameraView, useCameraPermissions } from 'expo-camera';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppButton } from '@/components/ui/AppButton';
 import { DetectionStatusCard } from '@/components/DetectionStatusCard';
+import { AppButton } from '@/components/ui/AppButton';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarmSound } from '@/hooks/use-alarm-sound';
 import { useModel } from '@/hooks/use-model';
 import { dismissAlarmLog } from '@/services/api';
-import { getBestPrediction, isTargetDetected } from '@/utils/detection';
-import { imageUriToTensor } from '@/utils/image-tensor';
+import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
 
-const DETECTION_INTERVAL_MS = 1000;
+// Throttle COCO-SSD so it doesn't run on every camera frame.
+const DETECTION_INTERVAL_MS = 200;
+const TENSOR_RESIZE_WIDTH = 224;
+const TENSOR_RESIZE_HEIGHT = 224;
+
+// tfjs-react-native's preview renderer reads the legacy `Camera.Constants.Type.front`
+// API, which expo-camera 56 removed (it crashes with "Cannot read property 'Type' of
+// undefined"). Polyfill it so the GL preview path works; we pass `facing="back"`, so
+// the wrapped view has no `props.type` and resolves to a back-facing (non-flipped) frame.
+const LegacyCamera = Camera as unknown as { Constants?: { Type: { front: string; back: string } } };
+if (!LegacyCamera.Constants) {
+  LegacyCamera.Constants = { Type: { front: 'front', back: 'back' } };
+}
+
+// cameraWithTensors wraps the camera component and streams frames as tensors
+// directly from GL — no takePictureAsync, no file write, no white shutter flash.
+const TensorCamera = cameraWithTensors(CameraView as any);
 
 export default function ScanScreen() {
   const params = useLocalSearchParams<{
@@ -33,28 +50,38 @@ export default function ScanScreen() {
   const { model, loading: modelLoading, error: modelError } = useModel();
   const { playAlarm, stopAlarm } = useAlarmSound();
 
-  const cameraRef = useRef<CameraView>(null);
+  const isMountedRef = useRef(false);
   const isProcessingRef = useRef(false);
-  const dismissedRef = useRef(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isDismissedRef = useRef(false);
+  const lastDetectionAtRef = useRef(0);
+  const modelRef = useRef<cocoSsd.ObjectDetection | null>(null);
 
-  const [cameraReady, setCameraReady] = useState(false);
   const [status, setStatus] = useState('Memuat model deteksi...');
   const [matched, setMatched] = useState(false);
 
-  // Loop alarm audio while mounted.
+  // Keep a ref copy so the stream loop always reads the latest model.
+  useEffect(() => {
+    modelRef.current = model;
+  }, [model]);
+
+  // Loop alarm audio while the scan screen is mounted; stop on unmount.
   useEffect(() => {
     playAlarm();
     return () => stopAlarm();
   }, [playAlarm, stopAlarm]);
 
-  const finishDismiss = useCallback(async () => {
-    if (dismissedRef.current) return;
-    dismissedRef.current = true;
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
+  // Mount/unmount guards so detection loops never outlive the screen.
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      isDismissedRef.current = true;
+      stopAlarm();
+    };
+  }, [stopAlarm]);
+
+  const handleScanSuccess = useCallback(async () => {
+    isDismissedRef.current = true;
     setMatched(true);
     setStatus('Objek ditemukan. Alarm dimatikan.');
     stopAlarm();
@@ -72,54 +99,63 @@ export default function ScanScreen() {
     setTimeout(() => router.replace('/(tabs)/home'), 900);
   }, [params.logId, stopAlarm]);
 
-  const detectOnce = useCallback(async () => {
-    if (!model || !cameraRef.current || isProcessingRef.current || dismissedRef.current) return;
-    isProcessingRef.current = true;
-    let tensor: tf.Tensor3D | null = null;
-    try {
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.4,
-        skipProcessing: true,
-      });
-      if (!photo?.uri || dismissedRef.current) return;
+  // Realtime tensor stream. Each frame arrives as a Tensor3D we must dispose.
+  const handleCameraStream = useCallback(
+    (images: IterableIterator<tf.Tensor3D>) => {
+      const loop = async () => {
+        if (!isMountedRef.current || isDismissedRef.current) return;
 
-      tensor = await imageUriToTensor(photo.uri);
-      const predictions = await model.detect(tensor);
+        const imageTensor = images.next().value;
+        if (!imageTensor) {
+          requestAnimationFrame(loop);
+          return;
+        }
 
-      if (dismissedRef.current) return;
+        const activeModel = modelRef.current;
+        const now = Date.now();
+        const shouldSkip =
+          !activeModel ||
+          isProcessingRef.current ||
+          now - lastDetectionAtRef.current < DETECTION_INTERVAL_MS;
 
-      if (isTargetDetected(predictions, targetObject)) {
-        await finishDismiss();
-        return;
-      }
+        if (shouldSkip) {
+          tf.dispose(imageTensor);
+          requestAnimationFrame(loop);
+          return;
+        }
 
-      const best = getBestPrediction(predictions);
-      if (best) {
-        setStatus(`Terdeteksi: ${best.class} (${Math.round(best.score * 100)}%)`);
-      } else {
-        setStatus('Objek belum cocok. Arahkan kamera ke objek target.');
-      }
-    } catch (err) {
-      console.warn('Detection frame failed', err);
-      setStatus('Frame gagal diproses. Mencoba lagi...');
-    } finally {
-      if (tensor) tf.dispose(tensor);
-      isProcessingRef.current = false;
-    }
-  }, [model, targetObject, finishDismiss]);
+        isProcessingRef.current = true;
+        lastDetectionAtRef.current = now;
 
-  // Start the detection loop only when everything is ready.
-  useEffect(() => {
-    if (!permission?.granted || !model || !cameraReady || dismissedRef.current) return;
-    setStatus('Kamera siap. Arahkan ke objek target.');
-    intervalRef.current = setInterval(detectOnce, DETECTION_INTERVAL_MS);
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
-  }, [permission?.granted, model, cameraReady, detectOnce]);
+        try {
+          const predictions = await activeModel.detect(imageTensor);
+
+          if (isTargetDetected(predictions, targetObject, DETECTION_THRESHOLD)) {
+            isDismissedRef.current = true;
+            await handleScanSuccess();
+            return;
+          }
+
+          const best = getBestPrediction(predictions);
+          if (best) {
+            setStatus(`Terdeteksi: ${best.class} (${Math.round(best.score * 100)}%)`);
+          } else {
+            setStatus('Objek belum cocok. Arahkan kamera ke objek target.');
+          }
+        } catch (err) {
+          console.warn('Realtime detection error', err);
+        } finally {
+          tf.dispose(imageTensor);
+          isProcessingRef.current = false;
+        }
+
+        requestAnimationFrame(loop);
+      };
+
+      loop();
+    },
+    [targetObject, handleScanSuccess],
+  );
 
   // --- Permission states ---
   if (!permission) {
@@ -146,7 +182,11 @@ export default function ScanScreen() {
           </View>
           {__DEV__ ? (
             <View style={styles.devButton}>
-              <AppButton title="Simulate Scan Success" variant="secondary" onPress={finishDismiss} />
+              <AppButton
+                title="Simulate Scan Success"
+                variant="secondary"
+                onPress={() => handleScanSuccess()}
+              />
             </View>
           ) : null}
         </View>
@@ -162,7 +202,11 @@ export default function ScanScreen() {
           <Text style={styles.infoText}>Coba buka ulang halaman scan.</Text>
           {__DEV__ ? (
             <View style={styles.devButton}>
-              <AppButton title="Simulate Scan Success" variant="secondary" onPress={finishDismiss} />
+              <AppButton
+                title="Simulate Scan Success"
+                variant="secondary"
+                onPress={() => handleScanSuccess()}
+              />
             </View>
           ) : null}
         </View>
@@ -173,12 +217,25 @@ export default function ScanScreen() {
   // --- Main camera UI ---
   return (
     <View style={styles.fill}>
-      <CameraView
-        ref={cameraRef}
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        onCameraReady={() => setCameraReady(true)}
-      />
+      {model ? (
+        <TensorCamera
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          cameraTextureWidth={1080}
+          cameraTextureHeight={1920}
+          resizeWidth={TENSOR_RESIZE_WIDTH}
+          resizeHeight={TENSOR_RESIZE_HEIGHT}
+          resizeDepth={3}
+          autorender={true}
+          useCustomShadersToResize={false}
+          onReady={handleCameraStream}
+        />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, styles.center]}>
+          <ActivityIndicator color={Colors.primary} size="large" />
+          <Text style={styles.infoText}>Memuat model deteksi...</Text>
+        </View>
+      )}
 
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
         <View style={styles.targetCard}>
@@ -197,7 +254,11 @@ export default function ScanScreen() {
           )}
           {__DEV__ ? (
             <View style={styles.devButton}>
-              <AppButton title="Simulate Scan Success" variant="secondary" onPress={finishDismiss} />
+              <AppButton
+                title="Simulate Scan Success"
+                variant="secondary"
+                onPress={() => handleScanSuccess()}
+              />
             </View>
           ) : null}
         </View>
@@ -239,7 +300,15 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
   },
   overlay: {
-    flex: 1,
+    // cameraWithTensors renders its GLView at zIndex 10; stay above it so the
+    // target card + detection status aren't covered by the camera surface.
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 20,
+    elevation: 20,
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.xl,
   },

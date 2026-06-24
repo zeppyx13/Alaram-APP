@@ -1,14 +1,22 @@
-export const DETECTION_THRESHOLD = 0.65;
+export const DETECTION_THRESHOLD = 0.55;
 
 export type Prediction = { class: string; score: number };
 
-/** True when targetObject is detected with score >= threshold (exact class match). */
+/** Lowercase + trim a label so target/prediction comparisons are stable. */
+export function normalizeLabel(value: string | null | undefined): string {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase();
+}
+
+/** True when targetObject is detected with score >= threshold (exact COCO label match). */
 export function isTargetDetected(
   predictions: Prediction[],
   targetObject: string,
   threshold = DETECTION_THRESHOLD,
 ): boolean {
-  return predictions.some((p) => p.class === targetObject && p.score >= threshold);
+  const target = normalizeLabel(targetObject);
+  return predictions.some((p) => normalizeLabel(p.class) === target && p.score >= threshold);
 }
 
 /** Highest-scoring prediction, or null if none. */

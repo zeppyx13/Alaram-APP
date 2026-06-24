@@ -13,7 +13,8 @@ async function loadModel(): Promise<cocoSsd.ObjectDetection> {
 
   loadingPromise = (async () => {
     await tf.ready();
-    const model = await cocoSsd.load();
+    // lite_mobilenet_v2 keeps realtime tensor-stream detection fast on weaker Android phones.
+    const model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
     cachedModel = model;
     return model;
   })();
