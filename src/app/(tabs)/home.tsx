@@ -17,7 +17,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
-
+import { Ionicons } from '@expo/vector-icons';
 export default function HomeScreen() {
   const { alarms, loading, error, fetchAlarms, createNewAlarm, deleteExistingAlarm, toggleAlarm } =
     useAlarms();
@@ -105,7 +105,7 @@ export default function HomeScreen() {
     if (alarms.length === 0) {
       return (
         <EmptyState
-          icon="⏰"
+          icon={<Ionicons name="alarm" size={48} color={Colors.primary} />}
           title="Belum ada alarm"
           description="Tambah alarm pertama. Objek scan dipilih acak saat alarm berbunyi."
           actionTitle="Buat Alarm"
