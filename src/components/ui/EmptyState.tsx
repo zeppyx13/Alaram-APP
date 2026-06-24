@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
@@ -5,7 +6,8 @@ import { Colors, Spacing } from '@/constants/theme';
 import { AppButton } from './AppButton';
 
 type EmptyStateProps = {
-  icon?: string;
+  // string -> rendered as emoji/text; element (e.g. <Ionicons/>) -> rendered as-is.
+  icon?: ReactNode;
   title: string;
   description?: string;
   actionTitle?: string;
@@ -21,7 +23,11 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={styles.container}>
-      {icon ? <Text style={styles.icon}>{icon}</Text> : null}
+      {typeof icon === 'string' ? (
+        <Text style={styles.icon}>{icon}</Text>
+      ) : icon ? (
+        <View style={styles.iconWrap}>{icon}</View>
+      ) : null}
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
       {actionTitle ? (
@@ -43,6 +49,9 @@ const styles = StyleSheet.create({
   },
   icon: {
     fontSize: 40,
+    marginBottom: Spacing.sm,
+  },
+  iconWrap: {
     marginBottom: Spacing.sm,
   },
   title: {

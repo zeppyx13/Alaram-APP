@@ -15,22 +15,15 @@ import { useModel } from '@/hooks/use-model';
 import { dismissAlarmLog } from '@/services/api';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
 
-// Throttle COCO-SSD so it doesn't run on every camera frame.
 const DETECTION_INTERVAL_MS = 200;
 const TENSOR_RESIZE_WIDTH = 224;
 const TENSOR_RESIZE_HEIGHT = 224;
 
-// tfjs-react-native's preview renderer reads the legacy `Camera.Constants.Type.front`
-// API, which expo-camera 56 removed (it crashes with "Cannot read property 'Type' of
-// undefined"). Polyfill it so the GL preview path works; we pass `facing="back"`, so
-// the wrapped view has no `props.type` and resolves to a back-facing (non-flipped) frame.
 const LegacyCamera = Camera as unknown as { Constants?: { Type: { front: string; back: string } } };
 if (!LegacyCamera.Constants) {
   LegacyCamera.Constants = { Type: { front: 'front', back: 'back' } };
 }
 
-// cameraWithTensors wraps the camera component and streams frames as tensors
-// directly from GL — no takePictureAsync, no file write, no white shutter flash.
 const TensorCamera = cameraWithTensors(CameraView as any);
 
 export default function ScanScreen() {
