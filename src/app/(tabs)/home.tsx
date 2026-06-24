@@ -29,9 +29,20 @@ export default function HomeScreen() {
   );
 
   const nextAlarm = useMemo(() => {
-    return alarms
-      .filter((a) => a.isActive)
-      .sort((a, b) => a.time.localeCompare(b.time))[0];
+    const active = alarms.filter((a) => a.isActive);
+    if (active.length === 0) return undefined;
+
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+    // Minutes until the alarm next fires; if its time already passed today, wrap to tomorrow.
+    const minutesUntil = (time: string) => {
+      const [h, m] = time.split(':').map(Number);
+      const diff = h * 60 + m - nowMinutes;
+      return diff < 0 ? diff + 24 * 60 : diff;
+    };
+
+    return [...active].sort((a, b) => minutesUntil(a.time) - minutesUntil(b.time))[0];
   }, [alarms]);
 
   const handleToggle = async (id: number, value: boolean) => {
