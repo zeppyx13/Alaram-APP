@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -46,8 +47,11 @@ export default function LoginScreen() {
 
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>SnapWake</Text>
-          <Text style={styles.subtitle}>Wake up by scanning your real world.</Text>
+          <Image
+            source={require('../../../assets/logo/SnapWake.png')}
+            style={styles.logo}
+            contentFit="contain"
+          />
         </View>
 
         <View style={styles.formCard}>
@@ -105,21 +109,15 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: Spacing.xl,
     justifyContent: 'center',
-    gap: Spacing.xxl,
+    gap: Spacing.lg,
   },
   header: {
     gap: Spacing.sm,
     alignItems: 'center',
   },
-  title: {
-    color: Colors.primary,
-    fontSize: 44,
-    fontWeight: '700',
-  },
-  subtitle: {
-    color: Colors.textSubtle,
-    fontSize: 16,
-    textAlign: 'center',
+  logo: {
+    width: 250,
+    height: 250,
   },
   formCard: {
     backgroundColor: Colors.card,

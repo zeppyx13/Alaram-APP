@@ -13,8 +13,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
 
 export default function HomeScreen() {
-  const { alarms, loading, error, fetchAlarms, createNewAlarm, deleteExistingAlarm, toggleAlarm } =
-    useAlarms();
+  const { alarms, loading, error, fetchAlarms, deleteExistingAlarm, toggleAlarm } = useAlarms();
   const { alert, confirm } = useDialog();
 
   useFocusEffect(
@@ -47,21 +46,6 @@ export default function HomeScreen() {
       alert({
         title: 'Gagal',
         message: err instanceof Error ? err.message : 'Gagal mengubah status alarm',
-      });
-    }
-  };
-
-  const handleTestAlarm = async () => {
-    const when = new Date(Date.now() + 60 * 1000);
-    const time = `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
-    try {
-      await createNewAlarm({ label: 'Test Alarm', time, targetObject: 'random', isActive: true });
-      alert({ title: 'Test alarm dijadwalkan', message: `Akan berbunyi sekitar ${time}.` });
-      fetchAlarms();
-    } catch (err) {
-      alert({
-        title: 'Gagal',
-        message: err instanceof Error ? err.message : 'Gagal membuat test alarm',
       });
     }
   };
@@ -166,11 +150,6 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {__DEV__ ? (
-          <Pressable style={styles.devButton} onPress={handleTestAlarm}>
-            <Text style={styles.devButtonText}>Test alarm in 1 minute</Text>
-          </Pressable>
-        ) : null}
         {renderBody()}
       </ScrollView>
     </SafeAreaView>
@@ -236,18 +215,5 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: Spacing.lg,
-  },
-  devButton: {
-    backgroundColor: Colors.surfaceSoft,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingVertical: Spacing.md,
-    alignItems: 'center',
-  },
-  devButtonText: {
-    color: Colors.accent,
-    fontSize: 13,
-    fontWeight: '600',
   },
 });

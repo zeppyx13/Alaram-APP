@@ -93,7 +93,7 @@ export async function scheduleAlarmNotification(alarm: Alarm): Promise<string | 
 
   const id = await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'FAlaram',
+      title: 'SnapWake',
       body: `Alarm "${alarm.label}" berbunyi. Tap untuk scan objek dan mematikan alarm.`,
       sound: true,
       data: {

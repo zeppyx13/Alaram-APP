@@ -1,5 +1,5 @@
 /**
- * FAlaram design tokens — dark only.
+ * SnapWake design tokens — dark only.
  *
  * Single source of truth for colors, spacing, radii, fonts and shadows.
  * Screens must consume these tokens instead of hardcoding raw hex values.

@@ -175,15 +175,6 @@ export default function ScanScreen() {
           <View style={styles.permButton}>
             <AppButton title="Izinkan Kamera" onPress={requestPermission} />
           </View>
-          {__DEV__ ? (
-            <View style={styles.devButton}>
-              <AppButton
-                title="Simulate Scan Success"
-                variant="secondary"
-                onPress={() => handleScanSuccess()}
-              />
-            </View>
-          ) : null}
         </View>
       </SafeAreaView>
     );
@@ -195,15 +186,6 @@ export default function ScanScreen() {
         <View style={styles.center}>
           <Text style={styles.infoTitle}>Model deteksi gagal dimuat</Text>
           <Text style={styles.infoText}>Coba buka ulang halaman scan.</Text>
-          {__DEV__ ? (
-            <View style={styles.devButton}>
-              <AppButton
-                title="Simulate Scan Success"
-                variant="secondary"
-                onPress={() => handleScanSuccess()}
-              />
-            </View>
-          ) : null}
         </View>
       </SafeAreaView>
     );
@@ -248,15 +230,6 @@ export default function ScanScreen() {
           ) : (
             <DetectionStatusCard status={status} matched={matched} />
           )}
-          {__DEV__ ? (
-            <View style={styles.devButton}>
-              <AppButton
-                title="Simulate Scan Success"
-                variant="secondary"
-                onPress={() => handleScanSuccess()}
-              />
-            </View>
-          ) : null}
         </View>
       </SafeAreaView>
     </View>
@@ -342,9 +315,5 @@ const styles = StyleSheet.create({
   bottom: {
     marginBottom: Spacing.xl,
     gap: Spacing.md,
-  },
-  devButton: {
-    alignSelf: 'stretch',
-    marginTop: Spacing.sm,
   },
 });
