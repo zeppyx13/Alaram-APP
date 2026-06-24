@@ -5,8 +5,24 @@ export type User = {
   email: string;
   name?: string | null;
   isPro: boolean;
+  proStartedAt?: string | null;
+  proExpiresAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type ProCheckoutResponse = {
+  orderId: string;
+  snapToken?: string | null;
+  redirectUrl: string;
+};
+
+export type SubscriptionStatus = {
+  isPro: boolean;
+  plan?: string | null;
+  proStartedAt?: string | null;
+  proExpiresAt?: string | null;
+  daysRemaining?: number | null;
 };
 
 export type ApiResponse<T> = {

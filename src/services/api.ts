@@ -5,7 +5,9 @@ import type {
   AlarmPayload,
   ApiAlarm,
   AuthData,
+  ProCheckoutResponse,
   ScanObject,
+  SubscriptionStatus,
   User,
 } from '@/types/api';
 import { getToken } from '@/utils/storage';
@@ -104,6 +106,17 @@ export async function updateAlarm(
 
 export async function deleteAlarm(id: number): Promise<void> {
   await api.delete(`/alarms/${id}`);
+}
+
+// --- Payments / subscription ---
+export async function createProCheckout(): Promise<ProCheckoutResponse> {
+  const res = await api.post('/payments/pro/checkout');
+  return unwrap<ProCheckoutResponse>(res.data);
+}
+
+export async function getMySubscription(): Promise<SubscriptionStatus> {
+  const res = await api.get('/payments/subscription/me');
+  return unwrap<SubscriptionStatus>(res.data);
 }
 
 // --- Scan objects ---

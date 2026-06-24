@@ -1,17 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { useDialog } from '@/components/ui/AppDialog';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
+import { createProCheckout, getMySubscription } from '@/services/api';
+import type { SubscriptionStatus } from '@/types/api';
+import { getApiErrorMessage } from '@/utils/api-error';
 
 const FREE_FEATURES = [
-  'Alarm unlimited',
+  'Unlimited alarm',
   'Random scan target',
   'Alarm sound',
-  'Scan object detection',
+  'Object detection',
   'Alarm history',
 ];
 
@@ -19,8 +24,7 @@ const PRO_FEATURES = [
   'Semua fitur Free',
   'Custom scan target pool',
   'Pilih beberapa objek dari database',
-  'Sistem tetap pilih 1 target acak dari objek pilihanmu',
-  'Lebih fleksibel untuk rutinitas pribadi',
+  'Sistem tetap mengacak 1 target dari objek pilihan',
   'Badge Pro di profil',
 ];
 
@@ -29,12 +33,108 @@ function goBack() {
   else router.replace('/(tabs)/profile');
 }
 
+function formatDate(value?: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
 export default function UpgradePlanScreen() {
   const { alert } = useDialog();
+  const { user, refreshUser } = useAuth();
 
-  const handleUpgrade = () => {
-    alert({ title: 'Segera Hadir', message: 'Fitur pembayaran akan ditambahkan nanti.' });
+  const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
+  const [, setLastOrderId] = useState<string | null>(null);
+
+  const isPro = Boolean(user?.isPro || subscription?.isPro);
+
+  const loadSubscription = useCallback(async () => {
+    try {
+      const status = await getMySubscription();
+      setSubscription(status);
+      await refreshUser();
+    } catch (err) {
+      // Status fetch is best-effort; don't block the screen.
+      console.warn('Failed to load subscription', err);
+    }
+  }, [refreshUser]);
+
+  // Refresh on focus.
+  useFocusEffect(
+    useCallback(() => {
+      loadSubscription();
+    }, [loadSubscription]),
+  );
+
+  // Refresh once when the app returns to foreground (e.g. back from Midtrans browser).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') loadSubscription();
+    });
+    return () => sub.remove();
+  }, [loadSubscription]);
+
+  const handleUpgrade = async () => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      const checkout = await createProCheckout();
+      if (!checkout.redirectUrl) {
+        await alert({ title: 'Checkout gagal', message: 'URL pembayaran tidak tersedia.' });
+        return;
+      }
+      setLastOrderId(checkout.orderId);
+
+      const canOpen = await Linking.canOpenURL(checkout.redirectUrl);
+      if (!canOpen) {
+        await alert({ title: 'Tidak bisa membuka pembayaran', message: checkout.redirectUrl });
+        return;
+      }
+      await Linking.openURL(checkout.redirectUrl);
+      await alert({
+        title: 'Pembayaran dibuka',
+        message:
+          'Selesaikan pembayaran di halaman Midtrans. Setelah selesai, kembali ke aplikasi lalu tekan "Cek Status Pro".',
+      });
+    } catch (err) {
+      await alert({ title: 'Upgrade gagal', message: getApiErrorMessage(err, 'Coba lagi nanti.') });
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleCheckStatus = async () => {
+    if (checking) return;
+    setChecking(true);
+    try {
+      const status = await getMySubscription();
+      setSubscription(status);
+      await refreshUser();
+      if (status.isPro) {
+        await alert({ title: 'Berhasil', message: 'Akun kamu sekarang sudah Pro.' });
+        goBack();
+      } else {
+        await alert({
+          title: 'Belum aktif',
+          message:
+            'Pembayaran belum terkonfirmasi. Biasanya butuh beberapa detik setelah pembayaran berhasil.',
+        });
+      }
+    } catch (err) {
+      await alert({ title: 'Gagal cek status', message: getApiErrorMessage(err) });
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const proUntil = formatDate(subscription?.proExpiresAt ?? user?.proExpiresAt);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -50,22 +150,31 @@ export default function UpgradePlanScreen() {
             <Ionicons name="diamond" size={28} color={Colors.primarySoft} />
           </View>
           <Text style={styles.title}>Upgrade to Pro</Text>
-          <Text style={styles.subtitle}>
-            Buka custom scan target pool — pilih sendiri kumpulan objek scan untuk alarmmu.
-          </Text>
+          <Text style={styles.subtitle}>Custom scan target untuk alarm yang lebih fleksibel.</Text>
         </View>
 
-        <View style={styles.priceCard}>
-          <View style={styles.recommendBadge}>
-            <Text style={styles.recommendText}>RECOMMENDED</Text>
+        {isPro ? (
+          <View style={styles.proCard}>
+            <View style={styles.proHeadRow}>
+              <Ionicons name="checkmark-circle" size={22} color={Colors.primary} />
+              <Text style={styles.proCardTitle}>Kamu sudah Pro</Text>
+            </View>
+            <Text style={styles.proCardDesc}>Semua fitur Pro sudah terbuka.</Text>
+            {proUntil ? <Text style={styles.proCardDesc}>Aktif sampai {proUntil}</Text> : null}
           </View>
-          <Text style={styles.planName}>Pro Plan</Text>
-          <View style={styles.priceRow}>
-            <Text style={styles.price}>Rp 15.000</Text>
-            <Text style={styles.pricePeriod}> / bulan</Text>
+        ) : (
+          <View style={styles.priceCard}>
+            <View style={styles.recommendBadge}>
+              <Text style={styles.recommendText}>RECOMMENDED</Text>
+            </View>
+            <Text style={styles.planName}>Pro Monthly</Text>
+            <View style={styles.priceRow}>
+              <Text style={styles.price}>Rp 15.000</Text>
+              <Text style={styles.pricePeriod}> / bulan</Text>
+            </View>
+            <Text style={styles.priceHint}>Akses penuh semua fitur Pro.</Text>
           </View>
-          <Text style={styles.priceHint}>Akses penuh semua fitur Pro.</Text>
-        </View>
+        )}
 
         <View style={styles.compareRow}>
           <FeatureColumn title="Free" tint={Colors.textMuted} features={FREE_FEATURES} />
@@ -73,10 +182,26 @@ export default function UpgradePlanScreen() {
         </View>
 
         <View style={styles.actions}>
-          <AppButton title="Upgrade Sekarang" onPress={handleUpgrade} />
-          <Pressable onPress={goBack} hitSlop={8} style={styles.laterButton}>
-            <Text style={styles.laterText}>Nanti saja</Text>
-          </Pressable>
+          {isPro ? (
+            <AppButton title="Kembali ke Profil" onPress={goBack} />
+          ) : (
+            <>
+              <AppButton
+                title={loading ? 'Membuka pembayaran...' : 'Upgrade Sekarang'}
+                onPress={handleUpgrade}
+                disabled={loading}
+              />
+              <AppButton
+                title={checking ? 'Mengecek...' : 'Cek Status Pro'}
+                variant="secondary"
+                onPress={handleCheckStatus}
+                disabled={checking}
+              />
+              <Pressable onPress={goBack} hitSlop={8} style={styles.laterButton}>
+                <Text style={styles.laterText}>Nanti saja</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -190,6 +315,28 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   priceHint: {
+    color: Colors.textSubtle,
+    fontSize: 13,
+  },
+  proCard: {
+    backgroundColor: Colors.surfaceSoft,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    padding: Spacing.xl,
+    gap: Spacing.xs,
+  },
+  proHeadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  proCardTitle: {
+    color: Colors.primarySoft,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  proCardDesc: {
     color: Colors.textSubtle,
     fontSize: 13,
   },

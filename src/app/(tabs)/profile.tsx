@@ -21,6 +21,19 @@ export default function ProfileScreen() {
   const displayName = user?.name?.trim() || user?.email || 'Guest User';
   const initial = displayName.charAt(0).toUpperCase();
 
+  const formatDate = (value?: string | null) => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    }).format(date);
+  };
+
+  const proUntil = isPro ? formatDate(user?.proExpiresAt) : null;
+
   const handleLogout = async () => {
     await logout();
     router.replace('/(auth)/login');
@@ -42,10 +55,13 @@ export default function ProfileScreen() {
 
           {authenticated ? (
             isPro ? (
-              <View style={styles.proBadge}>
-                <Ionicons name="diamond" size={14} color={Colors.darkBrown} />
-                <Text style={styles.proBadgeText}>Pro Plan</Text>
-              </View>
+              <>
+                <View style={styles.proBadge}>
+                  <Ionicons name="diamond" size={14} color={Colors.darkBrown} />
+                  <Text style={styles.proBadgeText}>Pro Plan</Text>
+                </View>
+                {proUntil ? <Text style={styles.proUntil}>Aktif sampai {proUntil}</Text> : null}
+              </>
             ) : (
               <Text style={styles.freePlan}>Free Plan</Text>
             )
@@ -151,6 +167,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.5,
+  },
+  proUntil: {
+    color: Colors.textSubtle,
+    fontSize: 12,
+    marginTop: Spacing.xs,
   },
   upgradeCard: {
     flexDirection: 'row',
