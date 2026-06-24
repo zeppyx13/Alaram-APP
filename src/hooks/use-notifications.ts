@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 
 import { getObjectIcon } from '@/constants/objects';
 import { getRandomScanObject } from '@/constants/scan-objects';
@@ -71,6 +72,9 @@ export function useNotifications() {
   const handledIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    // expo-notifications has no web implementation; skip the whole runtime there.
+    if (Platform.OS === 'web') return;
+
     let active = true;
 
     setupNotifications().catch((err) => console.warn('setupNotifications failed', err));
