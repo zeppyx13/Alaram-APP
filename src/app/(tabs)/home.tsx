@@ -153,7 +153,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}>
         {__DEV__ ? (
           <Pressable style={styles.devButton} onPress={handleTestAlarm}>
-            <Text style={styles.devButtonText}>🧪 Test alarm in 1 minute</Text>
+            <Text style={styles.devButtonText}>Test alarm in 1 minute</Text>
           </Pressable>
         ) : null}
         {renderBody()}
