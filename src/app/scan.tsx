@@ -5,17 +5,32 @@ import { cameraWithTensors } from '@tensorflow/tfjs-react-native';
 import { Camera, CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DetectionStatusCard } from '@/components/DetectionStatusCard';
+import { MathChallengeCard } from '@/components/MathChallengeCard';
 import { AppButton } from '@/components/ui/AppButton';
+import { getObjectIcon, type IoniconName } from '@/constants/objects';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarmSound } from '@/hooks/use-alarm-sound';
-import { getObjectIcon, type IoniconName } from '@/constants/objects';
+import { useAuth } from '@/hooks/use-auth';
 import { useModel } from '@/hooks/use-model';
 import { dismissAlarmLog } from '@/services/api';
+import { normalizeDifficultyLevel } from '@/utils/alarm';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
+import {
+  generateMathQuestions,
+  generateReplacementQuestion,
+  type MathQuestion,
+} from '@/utils/math-challenge';
 
 const DETECTION_INTERVAL_MS = 200;
 const TENSOR_RESIZE_WIDTH = 224;
@@ -35,24 +50,38 @@ export default function ScanScreen() {
     targetObject?: string;
     targetName?: string;
     targetIcon?: string;
+    difficultyLevel?: string;
   }>();
 
   const targetObject = params.targetObject || 'bottle';
   const targetName = params.targetName || targetObject;
   const targetIcon = (params.targetIcon || getObjectIcon(targetObject)) as IoniconName;
+  const difficultyLevel = normalizeDifficultyLevel(params.difficultyLevel);
 
   const [permission, requestPermission] = useCameraPermissions();
   const { model, loading: modelLoading, error: modelError } = useModel();
   const { playAlarm, stopAlarm } = useAlarmSound();
+  const { user } = useAuth();
+  const canSkipMathQuestion = Boolean(user?.isPro);
 
   const isMountedRef = useRef(false);
   const isProcessingRef = useRef(false);
   const isDismissedRef = useRef(false);
+  const objectMatchedRef = useRef(false);
   const lastDetectionAtRef = useRef(0);
   const modelRef = useRef<cocoSsd.ObjectDetection | null>(null);
 
   const [status, setStatus] = useState('Memuat model deteksi...');
   const [matched, setMatched] = useState(false);
+  const [scanStage, setScanStage] = useState<'scanning' | 'math' | 'success'>('scanning');
+  const [questions, setQuestions] = useState<MathQuestion[]>([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+
+  // Refs the realtime loop reads (state closures are stale inside the loop).
+  const scanStageRef = useRef(scanStage);
+  useEffect(() => {
+    scanStageRef.current = scanStage;
+  }, [scanStage]);
 
   // Keep a ref copy so the stream loop always reads the latest model.
   useEffect(() => {
@@ -75,10 +104,12 @@ export default function ScanScreen() {
     };
   }, [stopAlarm]);
 
-  const handleScanSuccess = useCallback(async () => {
+  // Final dismissal: only after object match (L1) or all math answered (L2/3).
+  const completeAlarmDismiss = useCallback(async () => {
+    if (isDismissedRef.current) return;
     isDismissedRef.current = true;
-    setMatched(true);
-    setStatus('Objek ditemukan. Alarm dimatikan.');
+    setScanStage('success');
+    setStatus('Alarm dimatikan.');
     stopAlarm();
 
     const logId = params.logId ? Number(params.logId) : null;
@@ -86,7 +117,7 @@ export default function ScanScreen() {
       try {
         await dismissAlarmLog(logId, 'scan');
       } catch (err) {
-        // User already scanned successfully — don't trap them on a network error.
+        // User already succeeded — don't trap them on a network error.
         console.warn('dismissAlarmLog failed', err);
       }
     }
@@ -94,11 +125,49 @@ export default function ScanScreen() {
     setTimeout(() => router.replace('/(tabs)/home'), 900);
   }, [params.logId, stopAlarm]);
 
+  // Object detected: L1 dismisses immediately; L2/3 start the math challenge
+  // (alarm keeps ringing — do NOT stop sound or dismiss here).
+  const handleObjectMatched = useCallback(async () => {
+    if (objectMatchedRef.current || isDismissedRef.current) return;
+    objectMatchedRef.current = true;
+    setMatched(true);
+
+    if (difficultyLevel === 1) {
+      await completeAlarmDismiss();
+      return;
+    }
+
+    setQuestions(generateMathQuestions(difficultyLevel));
+    setCurrentQuestionIndex(0);
+    setScanStage('math');
+    setStatus('Objek terdeteksi. Selesaikan tantangan matematika.');
+  }, [difficultyLevel, completeAlarmDismiss]);
+
+  const handleCorrectAnswer = useCallback(() => {
+    setCurrentQuestionIndex((idx) => {
+      if (idx + 1 >= questions.length) {
+        completeAlarmDismiss();
+        return idx;
+      }
+      return idx + 1;
+    });
+  }, [questions.length, completeAlarmDismiss]);
+
+  const handleSkipQuestion = useCallback(() => {
+    if (!canSkipMathQuestion) return;
+    setQuestions((prev) => {
+      const next = [...prev];
+      next[currentQuestionIndex] = generateReplacementQuestion(difficultyLevel);
+      return next;
+    });
+  }, [canSkipMathQuestion, currentQuestionIndex, difficultyLevel]);
+
   // Realtime tensor stream. Each frame arrives as a Tensor3D we must dispose.
   const handleCameraStream = useCallback(
     (images: IterableIterator<tf.Tensor3D>) => {
       const loop = async () => {
-        if (!isMountedRef.current || isDismissedRef.current) return;
+        // Stop once dismissed or once the object matched (math stage owns the rest).
+        if (!isMountedRef.current || isDismissedRef.current || objectMatchedRef.current) return;
 
         const imageTensor = images.next().value;
         if (!imageTensor) {
@@ -111,6 +180,7 @@ export default function ScanScreen() {
         const shouldSkip =
           !activeModel ||
           isProcessingRef.current ||
+          scanStageRef.current !== 'scanning' ||
           now - lastDetectionAtRef.current < DETECTION_INTERVAL_MS;
 
         if (shouldSkip) {
@@ -126,8 +196,7 @@ export default function ScanScreen() {
           const predictions = await activeModel.detect(imageTensor);
 
           if (isTargetDetected(predictions, targetObject, DETECTION_THRESHOLD)) {
-            isDismissedRef.current = true;
-            await handleScanSuccess();
+            await handleObjectMatched();
             return;
           }
 
@@ -149,7 +218,7 @@ export default function ScanScreen() {
 
       loop();
     },
-    [targetObject, handleScanSuccess],
+    [targetObject, handleObjectMatched],
   );
 
   // --- Permission states ---
@@ -214,24 +283,44 @@ export default function ScanScreen() {
         </View>
       )}
 
-      <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        <View style={styles.targetCard}>
-          <Text style={styles.kicker}>Scan Target</Text>
-          <View style={styles.targetRow}>
-            <Ionicons name={targetIcon} size={26} color={Colors.primarySoft} />
-            <Text style={styles.targetLine}>{targetName}</Text>
+      {scanStage === 'math' ? (
+        <KeyboardAvoidingView
+          style={styles.mathOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <SafeAreaView style={styles.mathInner}>
+            <MathChallengeCard
+              difficultyLevel={difficultyLevel}
+              questions={questions}
+              currentIndex={currentQuestionIndex}
+              canSkip={canSkipMathQuestion}
+              onCorrectAnswer={handleCorrectAnswer}
+              onSkipQuestion={handleSkipQuestion}
+            />
+            <Text style={styles.mathHint}>Alarm tetap berbunyi sampai semua soal benar.</Text>
+          </SafeAreaView>
+        </KeyboardAvoidingView>
+      ) : (
+        <SafeAreaView style={styles.overlay} pointerEvents="box-none">
+          <View style={styles.targetCard}>
+            <Text style={styles.kicker}>Scan Target</Text>
+            <View style={styles.targetRow}>
+              <Ionicons name={targetIcon} size={26} color={Colors.primarySoft} />
+              <Text style={styles.targetLine}>{targetName}</Text>
+            </View>
+            <Text style={styles.targetHint}>
+              Arahkan kamera ke objek ini untuk mematikan alarm.
+            </Text>
           </View>
-          <Text style={styles.targetHint}>Arahkan kamera ke objek ini untuk mematikan alarm.</Text>
-        </View>
 
-        <View style={styles.bottom}>
-          {modelLoading ? (
-            <DetectionStatusCard status="Memuat model deteksi..." />
-          ) : (
-            <DetectionStatusCard status={status} matched={matched} />
-          )}
-        </View>
-      </SafeAreaView>
+          <View style={styles.bottom}>
+            {modelLoading ? (
+              <DetectionStatusCard status="Memuat model deteksi..." />
+            ) : (
+              <DetectionStatusCard status={status} matched={matched} />
+            )}
+          </View>
+        </SafeAreaView>
+      )}
     </View>
   );
 }
@@ -315,5 +404,25 @@ const styles = StyleSheet.create({
   bottom: {
     marginBottom: Spacing.xl,
     gap: Spacing.md,
+  },
+  mathOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 30,
+    elevation: 30,
+    backgroundColor: Colors.backgroundDeep,
+    justifyContent: 'center',
+  },
+  mathInner: {
+    paddingHorizontal: Spacing.xl,
+    gap: Spacing.md,
+  },
+  mathHint: {
+    color: Colors.textSubtle,
+    fontSize: 12,
+    textAlign: 'center',
   },
 });

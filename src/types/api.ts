@@ -1,4 +1,4 @@
-import type { Alarm } from './alarm';
+import type { Alarm, DifficultyLevel } from './alarm';
 
 export type User = {
   id: number;
@@ -45,6 +45,7 @@ export type ApiAlarm = {
   time: string;
   targetObject: string;
   targetObjects?: string[] | null;
+  difficultyLevel?: number | null;
   isActive: boolean;
   repeatDays: string | number[] | null;
   createdAt?: string;
@@ -56,6 +57,7 @@ export type AlarmPayload = {
   time: string;
   targetObject?: string;
   targetObjects?: string[] | null;
+  difficultyLevel?: DifficultyLevel;
   isActive?: boolean;
   repeatDays?: number[];
 };

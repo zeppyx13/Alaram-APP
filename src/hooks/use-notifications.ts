@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { getObjectIcon } from '@/constants/objects';
 import { getRandomScanObject } from '@/constants/scan-objects';
 import { getAlarmById, getScanObjects, triggerAlarmLog } from '@/services/api';
-import { normalizeTargetObjects } from '@/utils/alarm';
+import { normalizeDifficultyLevel, normalizeTargetObjects } from '@/utils/alarm';
 import { setupNotifications } from '@/utils/notifications';
 import { pickRandomScanObject } from '@/utils/scan-target';
 
@@ -15,6 +15,7 @@ type AlarmPayload = {
   alarmId?: number | string;
   label?: string;
   time?: string;
+  difficultyLevel?: number | string;
 };
 
 async function handleAlarmResponse(response: Notifications.NotificationResponse) {
@@ -36,8 +37,11 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
   // fall back to a local random object if the network/lookup fails.
   let cocoLabel: string;
   let nameId: string;
+  // Prefer the alarm's saved difficulty; fall back to the notification payload, then 1.
+  let difficultyLevel = normalizeDifficultyLevel(data.difficultyLevel);
   try {
     const [alarm, scanObjects] = await Promise.all([getAlarmById(alarmId), getScanObjects()]);
+    difficultyLevel = normalizeDifficultyLevel(alarm.difficultyLevel);
     const pool = normalizeTargetObjects(alarm.targetObjects);
     const picked = pickRandomScanObject(scanObjects, pool);
     if (picked) {
@@ -63,6 +67,7 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
       targetObject: cocoLabel,
       targetName: nameId,
       targetIcon: getObjectIcon(cocoLabel),
+      difficultyLevel: String(difficultyLevel),
     },
   });
 }

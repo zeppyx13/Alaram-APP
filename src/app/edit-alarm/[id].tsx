@@ -37,6 +37,7 @@ export default function EditAlarmScreen() {
             time: alarm.time,
             targetObject: alarm.targetObject,
             targetObjects: alarm.targetObjects ?? [],
+            difficultyLevel: alarm.difficultyLevel,
             repeatDays: alarm.repeatDays as RepeatDay[],
             isActive: alarm.isActive,
           });
@@ -61,6 +62,7 @@ export default function EditAlarmScreen() {
           time: values.time,
           targetObject: 'random',
           targetObjects: values.targetObjects ?? null,
+          difficultyLevel: values.difficultyLevel,
           repeatDays: values.repeatDays,
           isActive: values.isActive,
         }),

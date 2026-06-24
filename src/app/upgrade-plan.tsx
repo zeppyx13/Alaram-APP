@@ -15,7 +15,7 @@ import { getApiErrorMessage } from '@/utils/api-error';
 const FREE_FEATURES = [
   'Unlimited alarm',
   'Random scan target',
-  'Alarm sound',
+  'Difficulty Normal & Focus',
   'Object detection',
   'Alarm history',
 ];
@@ -23,8 +23,8 @@ const FREE_FEATURES = [
 const PRO_FEATURES = [
   'Semua fitur Free',
   'Custom scan target pool',
-  'Pilih beberapa objek dari database',
-  'Sistem tetap mengacak 1 target dari objek pilihan',
+  'Hardcore difficulty (3 soal)',
+  'Skip soal matematika',
   'Badge Pro di profil',
 ];
 

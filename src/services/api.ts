@@ -92,6 +92,8 @@ export async function createAlarm(payload: AlarmPayload): Promise<ApiAlarm> {
   const res = await api.post('/alarms', {
     ...payload,
     targetObject: payload.targetObject || 'random',
+    targetObjects: payload.targetObjects ?? null,
+    difficultyLevel: payload.difficultyLevel ?? 1,
   });
   return unwrap<ApiAlarm>(res.data);
 }

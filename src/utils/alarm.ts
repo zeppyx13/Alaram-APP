@@ -1,5 +1,13 @@
-import type { Alarm } from '@/types/alarm';
+import type { Alarm, DifficultyLevel } from '@/types/alarm';
 import type { ApiAlarm } from '@/types/api';
+
+/** Coerce any backend/route value into a valid 1|2|3 difficulty, defaulting to 1. */
+export function normalizeDifficultyLevel(value: unknown): DifficultyLevel {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (n === 2) return 2;
+  if (n === 3) return 3;
+  return 1;
+}
 
 /** Normalize backend repeatDays (JSON string | array | null) into number[]. */
 export function parseRepeatDays(value: string | number[] | null | undefined): number[] {
@@ -46,6 +54,7 @@ export function normalizeAlarm(raw: ApiAlarm): Alarm {
     time: raw.time,
     targetObject: raw.targetObject ?? 'random',
     targetObjects: normalizeTargetObjects(raw.targetObjects),
+    difficultyLevel: normalizeDifficultyLevel(raw.difficultyLevel),
     isActive: raw.isActive,
     repeatDays: parseRepeatDays(raw.repeatDays),
     createdAt: raw.createdAt,

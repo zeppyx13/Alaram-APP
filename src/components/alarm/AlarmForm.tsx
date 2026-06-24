@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -9,9 +10,10 @@ import { TimePicker } from '@/components/ui/TimePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useScanObjects } from '@/hooks/use-scan-objects';
-import type { AlarmFormValues, RepeatDay } from '@/types/alarm';
+import type { AlarmFormValues, DifficultyLevel, RepeatDay } from '@/types/alarm';
 import { getSelectedSummary } from '@/utils/scan-target';
 
+import { DifficultySelector } from './DifficultySelector';
 import { RepeatDaysSelector } from './RepeatDaysSelector';
 import { ScanTargetSelector } from './ScanTargetSelector';
 
@@ -32,7 +34,7 @@ type FormErrors = {
 export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: AlarmFormProps) {
   const { user } = useAuth();
   const isPro = Boolean(user?.isPro);
-  const { alert } = useDialog();
+  const { alert, confirm } = useDialog();
   const { objects, loading: objectsLoading, error: objectsError, refetch } = useScanObjects();
 
   const [label, setLabel] = useState(initialValues?.label ?? '');
@@ -40,6 +42,9 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
   const [repeatDays, setRepeatDays] = useState<RepeatDay[]>(initialValues?.repeatDays ?? []);
   const [isActive, setIsActive] = useState(initialValues?.isActive ?? true);
   const [targetObjects, setTargetObjects] = useState<string[]>(initialValues?.targetObjects ?? []);
+  const [difficultyLevel, setDifficultyLevel] = useState<DifficultyLevel>(
+    initialValues?.difficultyLevel ?? 1,
+  );
   const [selectorVisible, setSelectorVisible] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -69,6 +74,15 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
     setSelectorVisible(true);
   };
 
+  const handleDifficultyLocked = async () => {
+    const ok = await confirm({
+      title: 'Hardcore khusus Pro',
+      message: 'Upgrade ke Pro untuk membuka Level 3 dan fitur skip soal.',
+      confirmText: 'Upgrade',
+    });
+    if (ok) router.push('/upgrade-plan');
+  };
+
   const handleSubmit = () => {
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -80,6 +94,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       // Target is chosen randomly when the alarm rings, not at creation.
       targetObject: 'random',
       targetObjects: customActive ? targetObjects : null,
+      difficultyLevel,
       repeatDays,
       isActive,
     });
@@ -128,6 +143,16 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
           </View>
           <Ionicons name="chevron-forward" size={18} color={Colors.textSubtle} />
         </Pressable>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Tingkat Kesulitan</Text>
+        <DifficultySelector
+          value={difficultyLevel}
+          isPro={isPro}
+          onChange={setDifficultyLevel}
+          onProLocked={handleDifficultyLocked}
+        />
       </View>
 
       <View style={styles.section}>

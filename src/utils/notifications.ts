@@ -101,6 +101,7 @@ export async function scheduleAlarmNotification(alarm: Alarm): Promise<string | 
         alarmId: alarm.id,
         label: alarm.label,
         time: alarm.time,
+        difficultyLevel: alarm.difficultyLevel ?? 1,
       },
     },
     trigger: {

@@ -14,6 +14,12 @@ type AlarmCardProps = {
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+function getDifficultyMeta(level: number): { label: string; icon: keyof typeof Ionicons.glyphMap } {
+  if (level === 3) return { label: 'Hardcore', icon: 'flame-outline' };
+  if (level === 2) return { label: 'Focus', icon: 'bulb-outline' };
+  return { label: 'Normal', icon: 'radio-button-on' };
+}
+
 function formatRepeat(days: number[]) {
   if (days.length === 0) return 'Once';
   if (days.length === 7) return 'Every day';
@@ -44,7 +50,17 @@ export function AlarmCard({ alarm, onPress, onLongPress, onToggle }: AlarmCardPr
               : (alarm.targetObjectName ?? alarm.targetObject)}
           </Text>
         </View>
-        <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>
+        <View style={styles.bottomRow}>
+          <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>
+          <View style={styles.diffBadge}>
+            <Ionicons
+              name={getDifficultyMeta(alarm.difficultyLevel).icon}
+              size={11}
+              color={Colors.accent}
+            />
+            <Text style={styles.diffText}>{getDifficultyMeta(alarm.difficultyLevel).label}</Text>
+          </View>
+        </View>
       </View>
 
       <Switch
@@ -98,10 +114,25 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 14,
   },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    marginTop: Spacing.xs,
+  },
   repeat: {
     color: Colors.textSubtle,
     fontSize: 13,
-    marginTop: Spacing.xs,
+  },
+  diffBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  diffText: {
+    color: Colors.accent,
+    fontSize: 12,
+    fontWeight: '600',
   },
   inactive: {
     opacity: 0.45,

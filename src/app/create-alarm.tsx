@@ -24,6 +24,7 @@ export default function CreateAlarmScreen() {
         time: values.time,
         targetObject: 'random',
         targetObjects: values.targetObjects ?? null,
+        difficultyLevel: values.difficultyLevel,
         repeatDays: values.repeatDays,
         isActive: values.isActive,
       });

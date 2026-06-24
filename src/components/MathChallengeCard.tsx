@@ -1,0 +1,145 @@
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { AppButton } from '@/components/ui/AppButton';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import type { DifficultyLevel } from '@/types/alarm';
+import type { MathQuestion } from '@/utils/math-challenge';
+
+type Props = {
+  difficultyLevel: DifficultyLevel;
+  questions: MathQuestion[];
+  currentIndex: number;
+  canSkip: boolean;
+  onCorrectAnswer: () => void;
+  onSkipQuestion: () => void;
+};
+
+export function MathChallengeCard({
+  difficultyLevel,
+  questions,
+  currentIndex,
+  canSkip,
+  onCorrectAnswer,
+  onSkipQuestion,
+}: Props) {
+  const [input, setInput] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const question = questions[currentIndex];
+  const total = questions.length;
+  const levelLabel = difficultyLevel === 3 ? 'Hardcore' : 'Focus';
+
+  if (!question) return null;
+
+  const submit = () => {
+    const value = Number(input.trim().replace(',', '.'));
+    if (input.trim() === '' || Number.isNaN(value)) {
+      setError('Masukkan jawaban berupa angka.');
+      return;
+    }
+    if (value === question.answer) {
+      setInput('');
+      setError(null);
+      onCorrectAnswer();
+    } else {
+      setError('Jawaban belum tepat, coba lagi.');
+    }
+  };
+
+  const skip = () => {
+    setInput('');
+    setError(null);
+    onSkipQuestion();
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.head}>
+        <Text style={styles.title}>Math Challenge</Text>
+        <Text style={styles.progress}>
+          {levelLabel} · {currentIndex + 1}/{total}
+        </Text>
+      </View>
+
+      <Text style={styles.prompt}>{question.prompt}</Text>
+
+      <TextInput
+        style={styles.input}
+        value={input}
+        onChangeText={(t) => {
+          setInput(t);
+          if (error) setError(null);
+        }}
+        placeholder="Jawaban"
+        placeholderTextColor={Colors.textSubtle}
+        keyboardType="numeric"
+        selectionColor={Colors.primary}
+        onSubmitEditing={submit}
+        autoFocus
+      />
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <AppButton title="Jawab" onPress={submit} />
+
+      {canSkip ? (
+        <View style={styles.skip}>
+          <AppButton title="Skip Soal (Pro)" variant="secondary" onPress={skip} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.accent,
+    padding: Spacing.xl,
+    gap: Spacing.md,
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  title: {
+    color: Colors.primarySoft,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  progress: {
+    color: Colors.accent,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  prompt: {
+    color: Colors.text,
+    fontSize: 40,
+    fontWeight: '800',
+    textAlign: 'center',
+    paddingVertical: Spacing.md,
+  },
+  input: {
+    backgroundColor: Colors.surfaceSoft,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    color: Colors.text,
+    fontSize: 20,
+    textAlign: 'center',
+  },
+  error: {
+    color: Colors.danger,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  skip: {
+    marginTop: Spacing.xs,
+  },
+});
