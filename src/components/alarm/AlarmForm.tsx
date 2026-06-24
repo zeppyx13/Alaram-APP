@@ -87,6 +87,9 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
 
   return (
     <View style={styles.form}>
+
+      <TimePicker label="Waktu" value={time} onChange={setTime} error={errors.time} />
+
       <AppInput
         label="Label"
         value={label}
@@ -94,8 +97,6 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
         placeholder="Alarm Pagi"
         error={errors.label}
       />
-
-      <TimePicker label="Waktu" value={time} onChange={setTime} error={errors.time} />
 
       <View style={styles.section}>
         <Pressable
