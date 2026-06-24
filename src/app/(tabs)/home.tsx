@@ -105,7 +105,7 @@ export default function HomeScreen() {
           {nextAlarm ? (
             <Text style={styles.nextMeta}>
               {nextAlarm.label} · scan{' '}
-              <Ionicons name="dice-outline" size={14} color={Colors.textSubtle} /> random target
+              <Ionicons name="dice-outline" size={14} color={Colors.surface} /> random target
             </Text>
           ) : (
             <Text style={styles.nextMeta}>Tidak ada alarm aktif</Text>
@@ -190,27 +190,29 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
   },
   nextCard: {
-    backgroundColor: Colors.surface,
+    backgroundColor: Colors.primary,
     borderRadius: Radius.xl,
     padding: Spacing.xl,
     borderWidth: 1,
     borderColor: Colors.border,
   },
   nextLabel: {
-    color: Colors.textSubtle,
+    color: Colors.surface,
     fontSize: 13,
+    fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   nextTime: {
-    color: Colors.primarySoft,
+    color: Colors.surface,
     fontSize: 64,
-    fontWeight: '700',
+    fontWeight: '900',
     marginTop: Spacing.xs,
   },
   nextMeta: {
-    color: Colors.textSubtle,
+    color: Colors.surface,
     fontSize: 15,
+    fontWeight: '700',
     marginTop: Spacing.sm,
   },
   list: {

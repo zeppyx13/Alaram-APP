@@ -28,6 +28,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="create-alarm" options={{ presentation: 'modal' }} />
           <Stack.Screen name="edit-alarm/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="upgrade-plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="scan" />
         </Stack>
       </AppDialogProvider>
