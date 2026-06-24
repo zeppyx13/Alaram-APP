@@ -1,14 +1,18 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { RandomScanTargetCard } from '@/components/RandomScanTargetCard';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
+import { useScanObjects } from '@/hooks/use-scan-objects';
 import type { AlarmFormValues, RepeatDay } from '@/types/alarm';
+import { getSelectedSummary } from '@/utils/scan-target';
 
 import { RepeatDaysSelector } from './RepeatDaysSelector';
+import { ScanTargetSelector } from './ScanTargetSelector';
 
 type AlarmFormProps = {
   initialValues?: Partial<AlarmFormValues>;
@@ -25,11 +29,20 @@ type FormErrors = {
 };
 
 export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: AlarmFormProps) {
+  const { user } = useAuth();
+  const isPro = Boolean(user?.isPro);
+  const { objects, loading: objectsLoading, error: objectsError, refetch } = useScanObjects();
+
   const [label, setLabel] = useState(initialValues?.label ?? '');
   const [time, setTime] = useState(initialValues?.time ?? '');
   const [repeatDays, setRepeatDays] = useState<RepeatDay[]>(initialValues?.repeatDays ?? []);
   const [isActive, setIsActive] = useState(initialValues?.isActive ?? true);
+  const [targetObjects, setTargetObjects] = useState<string[]>(initialValues?.targetObjects ?? []);
+  const [selectorVisible, setSelectorVisible] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
+
+  // Free users keep random behaviour; their pool is always ignored.
+  const customActive = isPro && targetObjects.length > 0;
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
@@ -42,6 +55,17 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
     return next;
   };
 
+  const openTargetSelector = () => {
+    if (!isPro) {
+      Alert.alert(
+        'Fitur Pro',
+        'Custom scan target hanya tersedia untuk akun Pro. Akun gratis tetap bisa membuat alarm tanpa batas dengan target random.',
+      );
+      return;
+    }
+    setSelectorVisible(true);
+  };
+
   const handleSubmit = () => {
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -52,6 +76,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       time: time.trim(),
       // Target is chosen randomly when the alarm rings, not at creation.
       targetObject: 'random',
+      targetObjects: customActive ? targetObjects : null,
       repeatDays,
       isActive,
     });
@@ -70,7 +95,35 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       <TimePicker label="Waktu" value={time} onChange={setTime} error={errors.time} />
 
       <View style={styles.section}>
-        <RandomScanTargetCard />
+        <Pressable
+          style={styles.card}
+          onPress={openTargetSelector}
+          android_ripple={{ color: Colors.surfaceSoft }}>
+          <View style={styles.iconWrap}>
+            <Ionicons
+              name={customActive ? 'list' : 'dice-outline'}
+              size={24}
+              color={Colors.primarySoft}
+            />
+          </View>
+          <View style={styles.cardBody}>
+            <View style={styles.cardTitleRow}>
+              <Text style={styles.kicker}>Scan Target</Text>
+              <View style={[styles.badge, isPro ? styles.badgePro : styles.badgeFree]}>
+                <Text style={styles.badgeText}>{isPro ? 'PRO' : 'FREE'}</Text>
+              </View>
+            </View>
+            <Text style={styles.cardTitle}>{customActive ? 'Custom Pool' : 'Random Object'}</Text>
+            <Text style={styles.cardDesc}>
+              {customActive
+                ? getSelectedSummary(objects, targetObjects)
+                : isPro
+                  ? 'Ketuk untuk memilih objek tertentu, atau biarkan acak.'
+                  : 'Sistem akan memilih objek acak saat alarm berbunyi.'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={Colors.textSubtle} />
+        </Pressable>
       </View>
 
       <View style={styles.section}>
@@ -96,6 +149,20 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
           disabled={submitting}
         />
       </View>
+
+      <ScanTargetSelector
+        visible={selectorVisible}
+        objects={objects}
+        loading={objectsLoading}
+        error={objectsError}
+        onRetry={refetch}
+        selectedLabels={targetObjects}
+        onClose={() => setSelectorVisible(false)}
+        onSave={(labels) => {
+          setTargetObjects(labels);
+          setSelectorVisible(false);
+        }}
+      />
     </View>
   );
 }
@@ -111,6 +178,67 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 14,
     fontWeight: '600',
+  },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.lg,
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.accent,
+    padding: Spacing.lg,
+  },
+  iconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surfaceSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardBody: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  cardTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  kicker: {
+    color: Colors.accent,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  badge: {
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: 1,
+  },
+  badgePro: {
+    backgroundColor: Colors.primary,
+  },
+  badgeFree: {
+    backgroundColor: Colors.accent,
+  },
+  badgeText: {
+    color: Colors.darkBrown,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  cardTitle: {
+    color: Colors.primarySoft,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  cardDesc: {
+    color: Colors.accent,
+    fontSize: 13,
+    lineHeight: 19,
   },
   switchRow: {
     flexDirection: 'row',

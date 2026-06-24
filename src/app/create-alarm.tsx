@@ -21,6 +21,7 @@ export default function CreateAlarmScreen() {
         label: values.label,
         time: values.time,
         targetObject: 'random',
+        targetObjects: values.targetObjects ?? null,
         repeatDays: values.repeatDays,
         isActive: values.isActive,
       });

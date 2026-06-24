@@ -28,6 +28,7 @@ export type ApiAlarm = {
   label: string;
   time: string;
   targetObject: string;
+  targetObjects?: string[] | null;
   isActive: boolean;
   repeatDays: string | number[] | null;
   createdAt?: string;
@@ -38,6 +39,7 @@ export type AlarmPayload = {
   label: string;
   time: string;
   targetObject?: string;
+  targetObjects?: string[] | null;
   isActive?: boolean;
   repeatDays?: number[];
 };

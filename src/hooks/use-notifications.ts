@@ -2,9 +2,12 @@ import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 
+import { getObjectIcon } from '@/constants/objects';
 import { getRandomScanObject } from '@/constants/scan-objects';
-import { triggerAlarmLog } from '@/services/api';
+import { getAlarmById, getScanObjects, triggerAlarmLog } from '@/services/api';
+import { normalizeTargetObjects } from '@/utils/alarm';
 import { setupNotifications } from '@/utils/notifications';
+import { pickRandomScanObject } from '@/utils/scan-target';
 
 type AlarmPayload = {
   type?: string;
@@ -18,7 +21,6 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
   if (data?.type !== 'alarm' || data.alarmId == null) return;
 
   const alarmId = Number(data.alarmId);
-  const target = getRandomScanObject();
 
   // Trigger backend log; if it fails, still open the scan screen.
   let logId: string | undefined;
@@ -29,14 +31,37 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
     console.warn('triggerAlarmLog failed, opening scan without logId', err);
   }
 
+  // Resolve exactly one target: prefer the alarm's custom pool from backend,
+  // fall back to a local random object if the network/lookup fails.
+  let cocoLabel: string;
+  let nameId: string;
+  try {
+    const [alarm, scanObjects] = await Promise.all([getAlarmById(alarmId), getScanObjects()]);
+    const pool = normalizeTargetObjects(alarm.targetObjects);
+    const picked = pickRandomScanObject(scanObjects, pool);
+    if (picked) {
+      cocoLabel = picked.cocoLabel;
+      nameId = picked.nameId;
+    } else {
+      const local = getRandomScanObject();
+      cocoLabel = local.cocoLabel;
+      nameId = local.nameId;
+    }
+  } catch (err) {
+    console.warn('target resolve failed, using local random', err);
+    const local = getRandomScanObject();
+    cocoLabel = local.cocoLabel;
+    nameId = local.nameId;
+  }
+
   router.push({
     pathname: '/scan',
     params: {
       alarmId: String(alarmId),
       logId: logId ?? '',
-      targetObject: target.cocoLabel,
-      targetName: target.nameId,
-      targetIcon: target.ionIcon,
+      targetObject: cocoLabel,
+      targetName: nameId,
+      targetIcon: getObjectIcon(cocoLabel),
     },
   });
 }

@@ -6,6 +6,7 @@ export type Alarm = {
   label: string;
   time: string; // HH:MM
   targetObject: string; // usually "random"
+  targetObjects?: string[] | null; // Pro custom scan pool (cocoLabels), null = random all
   targetObjectName?: string;
   targetObjectEmoji?: string;
   isActive: boolean;
@@ -18,6 +19,7 @@ export type AlarmFormValues = {
   label: string;
   time: string;
   targetObject: string;
+  targetObjects?: string[] | null;
   repeatDays: RepeatDay[];
   isActive: boolean;
 };

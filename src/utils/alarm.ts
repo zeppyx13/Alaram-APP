@@ -18,6 +18,26 @@ export function serializeRepeatDays(days: number[]): number[] {
   return days;
 }
 
+/** Coerce backend targetObjects (array | JSON string | null) into a clean cocoLabel[] or null. */
+export function normalizeTargetObjects(value: unknown): string[] | null {
+  let source = value;
+  if (typeof source === 'string') {
+    try {
+      source = JSON.parse(source);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(source)) return null;
+
+  const labels = source
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  return labels.length > 0 ? Array.from(new Set(labels)) : null;
+}
+
 export function normalizeAlarm(raw: ApiAlarm): Alarm {
   return {
     id: raw.id,
@@ -25,6 +45,7 @@ export function normalizeAlarm(raw: ApiAlarm): Alarm {
     label: raw.label,
     time: raw.time,
     targetObject: raw.targetObject ?? 'random',
+    targetObjects: normalizeTargetObjects(raw.targetObjects),
     isActive: raw.isActive,
     repeatDays: parseRepeatDays(raw.repeatDays),
     createdAt: raw.createdAt,
