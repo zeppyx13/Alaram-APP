@@ -1,19 +1,22 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppInput } from '@/components/ui/AppInput';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { getApiErrorMessage } from '@/utils/api-error';
-
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/(tabs)/home');
-}
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -41,54 +44,57 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <Pressable style={styles.back} onPress={goBack} hitSlop={12} accessibilityLabel="Kembali">
-        <Ionicons name="arrow-back" size={24} color={Colors.primary} />
-      </Pressable>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.header}>
+            <Image
+              source={require('../../../assets/logo/SnapWake.png')}
+              style={styles.logo}
+              contentFit="contain"
+            />
+          </View>
 
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Image
-            source={require('../../../assets/logo/SnapWake.png')}
-            style={styles.logo}
-            contentFit="contain"
-          />
-        </View>
+          <View style={styles.formCard}>
+            <AppInput
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Email"
+              keyboardType="email-address"
+            />
+            <AppInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Password"
+              secureTextEntry
+            />
 
-        <View style={styles.formCard}>
-          <AppInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder="Email"
-            keyboardType="email-address"
-          />
-          <AppInput
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Password"
-            secureTextEntry
-          />
+            {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Pressable
+              style={[styles.button, submitting && styles.buttonDisabled]}
+              onPress={handleSubmit}
+              disabled={submitting}>
+              {submitting ? (
+                <ActivityIndicator color={Colors.darkBrown} />
+              ) : (
+                <Text style={styles.buttonText}>Log In</Text>
+              )}
+            </Pressable>
+          </View>
 
-          <Pressable
-            style={[styles.button, submitting && styles.buttonDisabled]}
-            onPress={handleSubmit}
-            disabled={submitting}>
-            {submitting ? (
-              <ActivityIndicator color={Colors.darkBrown} />
-            ) : (
-              <Text style={styles.buttonText}>Log In</Text>
-            )}
-          </Pressable>
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>No account yet? </Text>
-          <Link href="/(auth)/register" style={styles.link}>
-            Create one
-          </Link>
-        </View>
-      </View>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>No account yet? </Text>
+            <Link href="/(auth)/register" style={styles.link}>
+              Create one
+            </Link>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -105,9 +111,13 @@ const styles = StyleSheet.create({
     zIndex: 10,
     padding: Spacing.sm,
   },
-  container: {
+  flex: {
     flex: 1,
+  },
+  container: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.xxl,
     justifyContent: 'center',
     gap: Spacing.lg,
   },
