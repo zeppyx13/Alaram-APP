@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmForm } from '@/components/alarm/AlarmForm';
+import { useDialog } from '@/components/ui/AppDialog';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
@@ -12,6 +13,7 @@ import { getApiErrorMessage } from '@/utils/api-error';
 
 export default function CreateAlarmScreen() {
   const { createNewAlarm } = useAlarms();
+  const { alert } = useDialog();
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (values: AlarmFormValues) => {
@@ -27,7 +29,7 @@ export default function CreateAlarmScreen() {
       });
       router.replace('/(tabs)/home');
     } catch (err) {
-      Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menyimpan alarm'));
+      alert({ title: 'Gagal', message: getApiErrorMessage(err, 'Gagal menyimpan alarm') });
     } finally {
       setSubmitting(false);
     }

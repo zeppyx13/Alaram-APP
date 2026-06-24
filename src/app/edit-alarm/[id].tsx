@@ -1,18 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmForm } from '@/components/alarm/AlarmForm';
 import { AppButton } from '@/components/ui/AppButton';
+import { useDialog } from '@/components/ui/AppDialog';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Spacing } from '@/constants/theme';
 import { deleteAlarm, getAlarmById, updateAlarm } from '@/services/api';
@@ -24,6 +17,7 @@ import { syncAlarmSchedule, unscheduleAlarm } from '@/utils/alarm-runtime';
 export default function EditAlarmScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const alarmId = Number(id);
+  const { alert, confirm } = useDialog();
 
   const [initialValues, setInitialValues] = useState<AlarmFormValues | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,29 +68,27 @@ export default function EditAlarmScreen() {
       await syncAlarmSchedule(updated);
       router.replace('/(tabs)/home');
     } catch (err) {
-      Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menyimpan alarm'));
+      alert({ title: 'Gagal', message: getApiErrorMessage(err, 'Gagal menyimpan alarm') });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = () => {
-    Alert.alert('Hapus alarm', 'Yakin ingin menghapus alarm ini?', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteAlarm(alarmId);
-            await unscheduleAlarm(alarmId);
-            router.replace('/(tabs)/home');
-          } catch (err) {
-            Alert.alert('Gagal', getApiErrorMessage(err, 'Gagal menghapus alarm'));
-          }
-        },
-      },
-    ]);
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: 'Hapus alarm',
+      message: 'Yakin ingin menghapus alarm ini?',
+      confirmText: 'Hapus',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteAlarm(alarmId);
+      await unscheduleAlarm(alarmId);
+      router.replace('/(tabs)/home');
+    } catch (err) {
+      alert({ title: 'Gagal', message: getApiErrorMessage(err, 'Gagal menghapus alarm') });
+    }
   };
 
   return (

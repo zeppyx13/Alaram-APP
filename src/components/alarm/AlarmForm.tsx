@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { useDialog } from '@/components/ui/AppDialog';
 import { AppInput } from '@/components/ui/AppInput';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -31,6 +32,7 @@ type FormErrors = {
 export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: AlarmFormProps) {
   const { user } = useAuth();
   const isPro = Boolean(user?.isPro);
+  const { alert } = useDialog();
   const { objects, loading: objectsLoading, error: objectsError, refetch } = useScanObjects();
 
   const [label, setLabel] = useState(initialValues?.label ?? '');
@@ -57,10 +59,11 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
 
   const openTargetSelector = () => {
     if (!isPro) {
-      Alert.alert(
-        'Fitur Pro',
-        'Custom scan target hanya tersedia untuk akun Pro. Akun gratis tetap bisa membuat alarm tanpa batas dengan target random.',
-      );
+      alert({
+        title: 'Fitur Pro',
+        message:
+          'Custom scan target hanya tersedia untuk akun Pro. Akun gratis tetap bisa membuat alarm tanpa batas dengan target random.',
+      });
       return;
     }
     setSelectorVisible(true);

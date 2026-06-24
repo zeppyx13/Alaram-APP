@@ -1,26 +1,21 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmCard } from '@/components/alarm/AlarmCard';
 import { AppButton } from '@/components/ui/AppButton';
+import { useDialog } from '@/components/ui/AppDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
-import { Ionicons } from '@expo/vector-icons';
+
 export default function HomeScreen() {
   const { alarms, loading, error, fetchAlarms, createNewAlarm, deleteExistingAlarm, toggleAlarm } =
     useAlarms();
+  const { alert, confirm } = useDialog();
 
   useFocusEffect(
     useCallback(() => {
@@ -49,7 +44,10 @@ export default function HomeScreen() {
     try {
       await toggleAlarm(id, value);
     } catch (err) {
-      Alert.alert('Gagal', err instanceof Error ? err.message : 'Gagal mengubah status alarm');
+      alert({
+        title: 'Gagal',
+        message: err instanceof Error ? err.message : 'Gagal mengubah status alarm',
+      });
     }
   };
 
@@ -58,28 +56,29 @@ export default function HomeScreen() {
     const time = `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
     try {
       await createNewAlarm({ label: 'Test Alarm', time, targetObject: 'random', isActive: true });
-      Alert.alert('Test alarm dijadwalkan', `Akan berbunyi sekitar ${time}.`);
+      alert({ title: 'Test alarm dijadwalkan', message: `Akan berbunyi sekitar ${time}.` });
       fetchAlarms();
     } catch (err) {
-      Alert.alert('Gagal', err instanceof Error ? err.message : 'Gagal membuat test alarm');
+      alert({
+        title: 'Gagal',
+        message: err instanceof Error ? err.message : 'Gagal membuat test alarm',
+      });
     }
   };
 
-  const handleDelete = (id: number, label: string) => {
-    Alert.alert('Hapus alarm', `Hapus "${label}"?`, [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteExistingAlarm(id);
-          } catch {
-            Alert.alert('Gagal', 'Gagal menghapus alarm');
-          }
-        },
-      },
-    ]);
+  const handleDelete = async (id: number, label: string) => {
+    const ok = await confirm({
+      title: 'Hapus alarm',
+      message: `Hapus "${label}"?`,
+      confirmText: 'Hapus',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteExistingAlarm(id);
+    } catch {
+      alert({ title: 'Gagal', message: 'Gagal menghapus alarm' });
+    }
   };
 
   const renderBody = () => {
