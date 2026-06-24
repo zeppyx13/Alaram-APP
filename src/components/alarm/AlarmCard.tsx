@@ -1,5 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { getObjectIcon } from '@/constants/objects';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 import type { Alarm } from '@/types/alarm';
 
@@ -30,11 +32,16 @@ export function AlarmCard({ alarm, onPress, onLongPress, onToggle }: AlarmCardPr
       <View style={styles.main}>
         <Text style={[styles.time, !alarm.isActive && styles.inactive]}>{alarm.time}</Text>
         <Text style={[styles.label, !alarm.isActive && styles.inactive]}>{alarm.label}</Text>
-        <View style={styles.metaRow}>
-          <Text style={[styles.target, !alarm.isActive && styles.inactive]}>
+        <View style={[styles.metaRow, !alarm.isActive && styles.inactive]}>
+          <Ionicons
+            name={getObjectIcon(alarm.targetObject)}
+            size={14}
+            color={Colors.textMuted}
+          />
+          <Text style={styles.target}>
             {alarm.targetObject === 'random'
-              ? '🎲 Random target'
-              : `${alarm.targetObjectEmoji ?? '📦'} ${alarm.targetObjectName ?? alarm.targetObject}`}
+              ? 'Random target'
+              : (alarm.targetObjectName ?? alarm.targetObject)}
           </Text>
         </View>
         <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>
@@ -84,6 +91,7 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.xs,
     marginTop: Spacing.xs,
   },
   target: {

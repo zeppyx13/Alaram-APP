@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -67,7 +68,7 @@ export default function HistoryScreen() {
     if (logs.length === 0) {
       return (
         <EmptyState
-          icon="🕓"
+          icon={<Ionicons name="time-outline" size={48} color={Colors.primary} />}
           title="Belum ada riwayat"
           description="Riwayat alarm yang berbunyi akan muncul di sini."
         />

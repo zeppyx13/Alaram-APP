@@ -1,15 +1,17 @@
+import type { IoniconName } from '@/constants/objects';
+
 export type ScanObject = {
   cocoLabel: string;
   nameId: string;
-  emoji: string;
+  ionIcon: IoniconName;
   isPro: boolean;
 };
 
 // All scan targets are free for now. PRO gating returns in a later phase.
 export const SCAN_OBJECTS: ScanObject[] = [
-  { cocoLabel: 'bottle', nameId: 'Botol Minum', emoji: '🍶', isPro: false },
-  { cocoLabel: 'cell phone', nameId: 'Handphone', emoji: '📱', isPro: false },
-  { cocoLabel: 'laptop', nameId: 'Laptop', emoji: '💻', isPro: false },
+  { cocoLabel: 'bottle', nameId: 'Botol Minum', ionIcon: 'water-outline', isPro: false },
+  { cocoLabel: 'cell phone', nameId: 'Handphone', ionIcon: 'phone-portrait-outline', isPro: false },
+  { cocoLabel: 'laptop', nameId: 'Laptop', ionIcon: 'laptop-outline', isPro: false },
 ];
 
 /** Pick a random scan object. Target is chosen when the alarm rings, not at creation. */

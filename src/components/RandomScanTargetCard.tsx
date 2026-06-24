@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -11,7 +12,7 @@ export function RandomScanTargetCard() {
   return (
     <View style={styles.card}>
       <View style={styles.iconWrap}>
-        <Text style={styles.icon}>🎲</Text>
+        <Ionicons name="dice-outline" size={24} color={Colors.primarySoft} />
       </View>
       <View style={styles.body}>
         <Text style={styles.kicker}>Scan Target</Text>
@@ -42,9 +43,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceSoft,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  icon: {
-    fontSize: 24,
   },
   body: {
     flex: 1,

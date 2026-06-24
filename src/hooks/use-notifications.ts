@@ -36,7 +36,7 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
       logId: logId ?? '',
       targetObject: target.cocoLabel,
       targetName: target.nameId,
-      targetEmoji: target.emoji,
+      targetIcon: target.ionIcon,
     },
   });
 }

@@ -119,9 +119,14 @@ export default function HomeScreen() {
         <View style={styles.nextCard}>
           <Text style={styles.nextLabel}>Next alarm</Text>
           <Text style={styles.nextTime}>{nextAlarm ? nextAlarm.time : '--:--'}</Text>
-          <Text style={styles.nextMeta}>
-            {nextAlarm ? `${nextAlarm.label} · scan 🎲 random target` : 'Tidak ada alarm aktif'}
-          </Text>
+          {nextAlarm ? (
+            <Text style={styles.nextMeta}>
+              {nextAlarm.label} · scan{' '}
+              <Ionicons name="dice-outline" size={14} color={Colors.textSubtle} /> random target
+            </Text>
+          ) : (
+            <Text style={styles.nextMeta}>Tidak ada alarm aktif</Text>
+          )}
         </View>
 
         <View style={styles.list}>
@@ -154,7 +159,7 @@ export default function HomeScreen() {
             style={styles.addButton}
             onPress={() => router.push('/create-alarm')}
             accessibilityLabel="Buat alarm">
-            <Text style={styles.addButtonText}>+</Text>
+            <Ionicons name="add" size={26} color={Colors.primary} />
           </Pressable>
         }
       />
@@ -187,12 +192,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  addButtonText: {
-    color: Colors.primary,
-    fontSize: 26,
-    lineHeight: 30,
-    fontWeight: '500',
   },
   scrollContent: {
     paddingHorizontal: Spacing.xl,

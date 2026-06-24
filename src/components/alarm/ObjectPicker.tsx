@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SCAN_OBJECTS } from '@/constants/objects';
@@ -18,7 +19,11 @@ export function ObjectPicker({ value, onChange }: ObjectPickerProps) {
             key={item.cocoLabel}
             onPress={() => onChange(item.cocoLabel)}
             style={[styles.chip, selected ? styles.chipSelected : styles.chipUnselected]}>
-            <Text style={styles.emoji}>{item.emoji}</Text>
+            <Ionicons
+              name={item.ionIcon}
+              size={20}
+              color={selected ? Colors.primary : Colors.textMuted}
+            />
             <Text
               style={[styles.name, selected ? styles.nameSelected : styles.nameUnselected]}
               numberOfLines={1}>
@@ -60,9 +65,6 @@ const styles = StyleSheet.create({
   chipUnselected: {
     backgroundColor: Colors.surface,
     borderColor: Colors.border,
-  },
-  emoji: {
-    fontSize: 20,
   },
   name: {
     flex: 1,

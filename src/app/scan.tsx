@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import * as cocoSsd from '@tensorflow-models/coco-ssd';
 import * as tf from '@tensorflow/tfjs';
 import { cameraWithTensors } from '@tensorflow/tfjs-react-native';
@@ -11,6 +12,7 @@ import { DetectionStatusCard } from '@/components/DetectionStatusCard';
 import { AppButton } from '@/components/ui/AppButton';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarmSound } from '@/hooks/use-alarm-sound';
+import { getObjectIcon, type IoniconName } from '@/constants/objects';
 import { useModel } from '@/hooks/use-model';
 import { dismissAlarmLog } from '@/services/api';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
@@ -32,12 +34,12 @@ export default function ScanScreen() {
     logId?: string;
     targetObject?: string;
     targetName?: string;
-    targetEmoji?: string;
+    targetIcon?: string;
   }>();
 
   const targetObject = params.targetObject || 'bottle';
   const targetName = params.targetName || targetObject;
-  const targetEmoji = params.targetEmoji || '🎯';
+  const targetIcon = (params.targetIcon || getObjectIcon(targetObject)) as IoniconName;
 
   const [permission, requestPermission] = useCameraPermissions();
   const { model, loading: modelLoading, error: modelError } = useModel();
@@ -233,9 +235,10 @@ export default function ScanScreen() {
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
         <View style={styles.targetCard}>
           <Text style={styles.kicker}>Scan Target</Text>
-          <Text style={styles.targetLine}>
-            {targetEmoji} {targetName}
-          </Text>
+          <View style={styles.targetRow}>
+            <Ionicons name={targetIcon} size={26} color={Colors.primarySoft} />
+            <Text style={styles.targetLine}>{targetName}</Text>
+          </View>
           <Text style={styles.targetHint}>Arahkan kamera ke objek ini untuk mematikan alarm.</Text>
         </View>
 
@@ -320,6 +323,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
+  },
+  targetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   targetLine: {
     color: Colors.primarySoft,
