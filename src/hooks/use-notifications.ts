@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { getObjectIcon } from '@/constants/objects';
 import { getRandomScanObject } from '@/constants/scan-objects';
 import { getAlarmById, getScanObjects, triggerAlarmLog } from '@/services/api';
-import { normalizeDifficultyLevel, normalizeTargetObjects } from '@/utils/alarm';
+import { normalizeDifficultyLevel, normalizeSoundKey, normalizeTargetObjects } from '@/utils/alarm';
 import { setupNotifications } from '@/utils/notifications';
 import { pickRandomScanObject } from '@/utils/scan-target';
 
@@ -16,6 +16,7 @@ type AlarmPayload = {
   label?: string;
   time?: string;
   difficultyLevel?: number | string;
+  soundKey?: string;
 };
 
 async function handleAlarmResponse(response: Notifications.NotificationResponse) {
@@ -39,9 +40,12 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
   let nameId: string;
   // Prefer the alarm's saved difficulty; fall back to the notification payload, then 1.
   let difficultyLevel = normalizeDifficultyLevel(data.difficultyLevel);
+  // Prefer the alarm's saved sound; fall back to the notification payload, then default.
+  let soundKey = normalizeSoundKey(data.soundKey);
   try {
     const [alarm, scanObjects] = await Promise.all([getAlarmById(alarmId), getScanObjects()]);
     difficultyLevel = normalizeDifficultyLevel(alarm.difficultyLevel);
+    soundKey = normalizeSoundKey(alarm.soundKey);
     const pool = normalizeTargetObjects(alarm.targetObjects);
     const picked = pickRandomScanObject(scanObjects, pool);
     if (picked) {
@@ -68,6 +72,7 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
       targetName: nameId,
       targetIcon: getObjectIcon(cocoLabel),
       difficultyLevel: String(difficultyLevel),
+      soundKey,
     },
   });
 }

@@ -24,7 +24,7 @@ import { useAlarmSound } from '@/hooks/use-alarm-sound';
 import { useAuth } from '@/hooks/use-auth';
 import { useModel } from '@/hooks/use-model';
 import { dismissAlarmLog } from '@/services/api';
-import { normalizeDifficultyLevel } from '@/utils/alarm';
+import { normalizeDifficultyLevel, normalizeSoundKey } from '@/utils/alarm';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
 import {
   generateMathQuestions,
@@ -51,12 +51,14 @@ export default function ScanScreen() {
     targetName?: string;
     targetIcon?: string;
     difficultyLevel?: string;
+    soundKey?: string;
   }>();
 
   const targetObject = params.targetObject || 'bottle';
   const targetName = params.targetName || targetObject;
   const targetIcon = (params.targetIcon || getObjectIcon(targetObject)) as IoniconName;
   const difficultyLevel = normalizeDifficultyLevel(params.difficultyLevel);
+  const soundKey = normalizeSoundKey(params.soundKey);
 
   const [permission, requestPermission] = useCameraPermissions();
   const { model, loading: modelLoading, error: modelError } = useModel();
@@ -88,11 +90,11 @@ export default function ScanScreen() {
     modelRef.current = model;
   }, [model]);
 
-  // Loop alarm audio while the scan screen is mounted; stop on unmount.
+  // Loop the alarm's selected sound while the scan screen is mounted; stop on unmount.
   useEffect(() => {
-    playAlarm();
+    playAlarm(soundKey);
     return () => stopAlarm();
-  }, [playAlarm, stopAlarm]);
+  }, [playAlarm, stopAlarm, soundKey]);
 
   // Mount/unmount guards so detection loops never outlive the screen.
   useEffect(() => {

@@ -1,5 +1,19 @@
-import type { Alarm, DifficultyLevel } from '@/types/alarm';
+import type { Alarm, AlarmSoundKey, DifficultyLevel } from '@/types/alarm';
 import type { ApiAlarm } from '@/types/api';
+
+/** Coerce any backend/route value into a valid alarm sound key, defaulting to "default". */
+export function normalizeSoundKey(value: unknown): AlarmSoundKey {
+  if (
+    value === 'classic' ||
+    value === 'digital' ||
+    value === 'morning' ||
+    value === 'emergency' ||
+    value === 'default'
+  ) {
+    return value;
+  }
+  return 'default';
+}
 
 /** Coerce any backend/route value into a valid 1|2|3 difficulty, defaulting to 1. */
 export function normalizeDifficultyLevel(value: unknown): DifficultyLevel {
@@ -55,6 +69,7 @@ export function normalizeAlarm(raw: ApiAlarm): Alarm {
     targetObject: raw.targetObject ?? 'random',
     targetObjects: normalizeTargetObjects(raw.targetObjects),
     difficultyLevel: normalizeDifficultyLevel(raw.difficultyLevel),
+    soundKey: normalizeSoundKey(raw.soundKey),
     isActive: raw.isActive,
     repeatDays: parseRepeatDays(raw.repeatDays),
     createdAt: raw.createdAt,

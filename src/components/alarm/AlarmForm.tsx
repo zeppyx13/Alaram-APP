@@ -1,18 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { useDialog } from '@/components/ui/AppDialog';
 import { AppInput } from '@/components/ui/AppInput';
 import { TimePicker } from '@/components/ui/TimePicker';
+import { ALARM_SOUND_PRESETS, getAlarmSoundLabel } from '@/constants/alarm-sounds';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useScanObjects } from '@/hooks/use-scan-objects';
-import type { AlarmFormValues, DifficultyLevel, RepeatDay } from '@/types/alarm';
+import { getAlarmSounds } from '@/services/api';
+import type { AlarmFormValues, AlarmSoundKey, DifficultyLevel, RepeatDay } from '@/types/alarm';
+import type { AlarmSoundPreset } from '@/types/api';
 import { getSelectedSummary } from '@/utils/scan-target';
 
+import { AlarmSoundSelector } from './AlarmSoundSelector';
 import { DifficultySelector } from './DifficultySelector';
 import { RepeatDaysSelector } from './RepeatDaysSelector';
 import { ScanTargetSelector } from './ScanTargetSelector';
@@ -45,8 +49,24 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
   const [difficultyLevel, setDifficultyLevel] = useState<DifficultyLevel>(
     initialValues?.difficultyLevel ?? 1,
   );
+  const [soundKey, setSoundKey] = useState<AlarmSoundKey>(initialValues?.soundKey ?? 'default');
+  const [soundPresets, setSoundPresets] = useState<AlarmSoundPreset[]>(ALARM_SOUND_PRESETS);
   const [selectorVisible, setSelectorVisible] = useState(false);
+  const [soundSelectorVisible, setSoundSelectorVisible] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
+
+  // Load preset list from backend; falls back to bundled metadata on failure.
+  useEffect(() => {
+    let active = true;
+    getAlarmSounds()
+      .then((presets) => {
+        if (active && presets.length > 0) setSoundPresets(presets);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Free users keep random behaviour; their pool is always ignored.
   const customActive = isPro && targetObjects.length > 0;
@@ -95,6 +115,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       targetObject: 'random',
       targetObjects: customActive ? targetObjects : null,
       difficultyLevel,
+      soundKey,
       repeatDays,
       isActive,
     });
@@ -156,6 +177,23 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       </View>
 
       <View style={styles.section}>
+        <Pressable
+          style={styles.card}
+          onPress={() => setSoundSelectorVisible(true)}
+          android_ripple={{ color: Colors.surfaceSoft }}>
+          <View style={styles.iconWrap}>
+            <Ionicons name="musical-notes" size={24} color={Colors.primarySoft} />
+          </View>
+          <View style={styles.cardBody}>
+            <Text style={styles.kicker}>Alarm Sound</Text>
+            <Text style={styles.cardTitle}>{getAlarmSoundLabel(soundKey)}</Text>
+            <Text style={styles.cardDesc}>Ketuk untuk memilih dan mendengarkan preview.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={Colors.textSubtle} />
+        </Pressable>
+      </View>
+
+      <View style={styles.section}>
         <Text style={styles.sectionLabel}>Ulangi</Text>
         <RepeatDaysSelector value={repeatDays} onChange={setRepeatDays} />
       </View>
@@ -190,6 +228,17 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
         onSave={(labels) => {
           setTargetObjects(labels);
           setSelectorVisible(false);
+        }}
+      />
+
+      <AlarmSoundSelector
+        visible={soundSelectorVisible}
+        presets={soundPresets}
+        selectedKey={soundKey}
+        onClose={() => setSoundSelectorVisible(false)}
+        onSave={(key) => {
+          setSoundKey(key);
+          setSoundSelectorVisible(false);
         }}
       />
     </View>

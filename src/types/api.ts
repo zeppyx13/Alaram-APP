@@ -1,4 +1,12 @@
-import type { Alarm, DifficultyLevel } from './alarm';
+import type { Alarm, AlarmSoundKey, DifficultyLevel } from './alarm';
+
+export type { AlarmSoundKey };
+
+export type AlarmSoundPreset = {
+  key: AlarmSoundKey;
+  name: string;
+  description: string;
+};
 
 export type User = {
   id: number;
@@ -46,6 +54,7 @@ export type ApiAlarm = {
   targetObject: string;
   targetObjects?: string[] | null;
   difficultyLevel?: number | null;
+  soundKey?: AlarmSoundKey | string | null;
   isActive: boolean;
   repeatDays: string | number[] | null;
   createdAt?: string;
@@ -58,6 +67,7 @@ export type AlarmPayload = {
   targetObject?: string;
   targetObjects?: string[] | null;
   difficultyLevel?: DifficultyLevel;
+  soundKey?: AlarmSoundKey;
   isActive?: boolean;
   repeatDays?: number[];
 };

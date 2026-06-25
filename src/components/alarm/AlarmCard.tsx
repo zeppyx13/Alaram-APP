@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { getAlarmSoundLabel } from '@/constants/alarm-sounds';
 import { getObjectIcon } from '@/constants/objects';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 import type { Alarm } from '@/types/alarm';
@@ -49,6 +50,10 @@ export function AlarmCard({ alarm, onPress, onLongPress, onToggle }: AlarmCardPr
               ? 'Random target'
               : (alarm.targetObjectName ?? alarm.targetObject)}
           </Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Ionicons name="musical-notes-outline" size={13} color={Colors.textSubtle} />
+          <Text style={styles.soundText}>{getAlarmSoundLabel(alarm.soundKey)}</Text>
         </View>
         <View style={styles.bottomRow}>
           <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>
@@ -113,6 +118,10 @@ const styles = StyleSheet.create({
   target: {
     color: Colors.textMuted,
     fontSize: 14,
+  },
+  soundText: {
+    color: Colors.textSubtle,
+    fontSize: 13,
   },
   bottomRow: {
     flexDirection: 'row',

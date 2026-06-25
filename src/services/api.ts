@@ -1,8 +1,10 @@
 import { create } from 'axios';
 
+import { ALARM_SOUND_PRESETS } from '@/constants/alarm-sounds';
 import type {
   AlarmLog,
   AlarmPayload,
+  AlarmSoundPreset,
   ApiAlarm,
   AuthData,
   ProCheckoutResponse,
@@ -94,6 +96,7 @@ export async function createAlarm(payload: AlarmPayload): Promise<ApiAlarm> {
     targetObject: payload.targetObject || 'random',
     targetObjects: payload.targetObjects ?? null,
     difficultyLevel: payload.difficultyLevel ?? 1,
+    soundKey: payload.soundKey ?? 'default',
   });
   return unwrap<ApiAlarm>(res.data);
 }
@@ -119,6 +122,19 @@ export async function createProCheckout(): Promise<ProCheckoutResponse> {
 export async function getMySubscription(): Promise<SubscriptionStatus> {
   const res = await api.get('/payments/subscription/me');
   return unwrap<SubscriptionStatus>(res.data);
+}
+
+// --- Alarm sounds ---
+export async function getAlarmSounds(): Promise<AlarmSoundPreset[]> {
+  try {
+    const res = await api.get('/alarm-sounds');
+    const data = unwrap<AlarmSoundPreset[]>(res.data);
+    return Array.isArray(data) && data.length > 0 ? data : ALARM_SOUND_PRESETS;
+  } catch (err) {
+    // Endpoint may not exist / be reachable; fall back to bundled metadata.
+    console.warn('getAlarmSounds failed, using fallback presets', err);
+    return ALARM_SOUND_PRESETS;
+  }
 }
 
 // --- Scan objects ---
