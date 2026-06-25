@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
-import { getObjectIcon } from '@/constants/objects';
+import { resolveScanObjectIcon } from '@/constants/objects';
 import { getRandomScanObject } from '@/constants/scan-objects';
 import { getAlarmById, getScanObjects, triggerAlarmLog } from '@/services/api';
 import { normalizeDifficultyLevel, normalizeSoundKey, normalizeTargetObjects } from '@/utils/alarm';
@@ -34,13 +34,12 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
     console.warn('triggerAlarmLog failed, opening scan without logId', err);
   }
 
-  // Resolve exactly one target: prefer the alarm's custom pool from backend,
-  // fall back to a local random object if the network/lookup fails.
+
   let cocoLabel: string;
   let nameId: string;
-  // Prefer the alarm's saved difficulty; fall back to the notification payload, then 1.
+  let iconName: string | null = null;
   let difficultyLevel = normalizeDifficultyLevel(data.difficultyLevel);
-  // Prefer the alarm's saved sound; fall back to the notification payload, then default.
+
   let soundKey = normalizeSoundKey(data.soundKey);
   try {
     const [alarm, scanObjects] = await Promise.all([getAlarmById(alarmId), getScanObjects()]);
@@ -51,6 +50,7 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
     if (picked) {
       cocoLabel = picked.cocoLabel;
       nameId = picked.nameId;
+      iconName = picked.emoji ?? null;
     } else {
       const local = getRandomScanObject();
       cocoLabel = local.cocoLabel;
@@ -70,7 +70,7 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
       logId: logId ?? '',
       targetObject: cocoLabel,
       targetName: nameId,
-      targetIcon: getObjectIcon(cocoLabel),
+      targetIcon: resolveScanObjectIcon({ cocoLabel, emoji: iconName }),
       difficultyLevel: String(difficultyLevel),
       soundKey,
     },
@@ -78,11 +78,9 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
 }
 
 export function useNotifications() {
-  // Dedupe cold-start response vs the live listener firing for the same tap.
   const handledIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    // expo-notifications has no web implementation; skip the whole runtime there.
     if (Platform.OS === 'web') return;
 
     let active = true;
@@ -97,10 +95,8 @@ export function useNotifications() {
       handleAlarmResponse(response);
     };
 
-    // Cold start: app launched by tapping a notification.
     Notifications.getLastNotificationResponseAsync().then(process);
 
-    // Live taps while app is running/backgrounded.
     const sub = Notifications.addNotificationResponseReceivedListener(process);
 
     return () => {

@@ -19,18 +19,13 @@ function buildLoopingPlayer(soundKey: AlarmSoundKey): AudioPlayer | null {
   return null;
 }
 
-/**
- * Plays a looping alarm tone selected by soundKey. Defaults to "default"
- * (assets/sounds/alarm.wav) so existing call sites that call playAlarm()
- * with no argument keep working exactly as before.
- */
 export function useAlarmSound() {
   const playerRef = useRef<AudioPlayer | null>(null);
   const currentKeyRef = useRef<AlarmSoundKey | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    setAudioModeAsync({ playsInSilentMode: true }).catch(() => { });
     return () => {
       try {
         playerRef.current?.remove();

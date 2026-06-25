@@ -1,6 +1,5 @@
 import { isAxiosError } from 'axios';
 
-/** Extract a clean, user-readable message from an Axios/unknown error. */
 export function getApiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan'): string {
   if (isAxiosError(error)) {
     const data = error.response?.data as { message?: string; error?: string } | undefined;

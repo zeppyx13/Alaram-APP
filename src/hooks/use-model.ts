@@ -33,7 +33,6 @@ export function useModel() {
 
   useEffect(() => {
     let active = true;
-    // Initial state already reflects the cache; only load when it's empty.
     if (cachedModel) return;
     loadModel()
       .then((m) => {

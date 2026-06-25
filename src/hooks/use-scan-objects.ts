@@ -4,7 +4,6 @@ import { getScanObjects } from '@/services/api';
 import type { ScanObject } from '@/types/api';
 import { getApiErrorMessage } from '@/utils/api-error';
 
-/** Fetch scan objects from the backend (DB is the source of truth). */
 export function useScanObjects() {
   const [objects, setObjects] = useState<ScanObject[]>([]);
   const [loading, setLoading] = useState(true);

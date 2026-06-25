@@ -1,14 +1,3 @@
-/**
- * SnapWake design tokens — dark only.
- *
- * Single source of truth for colors, spacing, radii, fonts and shadows.
- * Screens must consume these tokens instead of hardcoding raw hex values.
- *
- * Font note: target font is "Alan Sans" but no asset is bundled yet.
- * Tokens point at the system font for now; swap them once the font files
- * land under `assets/fonts` and are loaded via `expo-font`.
- */
-
 export const Colors = {
   background: '#0D2B2B',
   backgroundDeep: '#082020',

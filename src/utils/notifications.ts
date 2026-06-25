@@ -8,7 +8,6 @@ import type { Alarm } from '@/types/alarm';
 export const ALARM_CHANNEL_ID = 'alarm';
 const NOTIF_KEY_PREFIX = 'falaram.notification.';
 
-// Foreground behavior: show the alarm banner + play default sound.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldPlaySound: true,
@@ -20,11 +19,6 @@ Notifications.setNotificationHandler({
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-/**
- * Compute the next firing Date for an alarm.
- * Day convention: 0 = Sunday ... 6 = Saturday.
- * Returns null if the time string is malformed.
- */
 export function getNextAlarmDate(time: string, repeatDays?: number[]): Date | null {
   const match = TIME_PATTERN.exec(time.trim());
   if (!match) return null;
@@ -43,7 +37,6 @@ export function getNextAlarmDate(time: string, repeatDays?: number[]): Date | nu
     return candidate;
   }
 
-  // Find the nearest day (0..6 offsets) that matches a repeat day and is in the future.
   for (let offset = 0; offset < 8; offset += 1) {
     const day = new Date(now);
     day.setDate(now.getDate() + offset);
@@ -88,7 +81,6 @@ export async function scheduleAlarmNotification(alarm: Alarm): Promise<string | 
     return null;
   }
 
-  // Avoid stacking duplicates for the same alarm.
   await cancelAlarmNotification(alarm.id);
 
   const id = await Notifications.scheduleNotificationAsync({

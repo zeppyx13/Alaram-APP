@@ -9,12 +9,12 @@ export type Alarm = {
   userId?: number;
   label: string;
   time: string; // HH:MM
-  targetObject: string; // usually "random"
-  targetObjects?: string[] | null; // Pro custom scan pool (cocoLabels), null = random all
+  targetObject: string;
+  targetObjects?: string[] | null;
   targetObjectName?: string;
   targetObjectEmoji?: string;
-  difficultyLevel: DifficultyLevel; // 1 Normal, 2 Focus, 3 Hardcore (Pro)
-  soundKey: AlarmSoundKey; // preset alarm tone; defaults to "default"
+  difficultyLevel: DifficultyLevel;
+  soundKey: AlarmSoundKey;
   isActive: boolean;
   repeatDays: number[];
   createdAt?: string;

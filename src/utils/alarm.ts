@@ -1,7 +1,6 @@
 import type { Alarm, AlarmSoundKey, DifficultyLevel } from '@/types/alarm';
 import type { ApiAlarm } from '@/types/api';
 
-/** Coerce any backend/route value into a valid alarm sound key, defaulting to "default". */
 export function normalizeSoundKey(value: unknown): AlarmSoundKey {
   if (
     value === 'classic' ||
@@ -15,7 +14,6 @@ export function normalizeSoundKey(value: unknown): AlarmSoundKey {
   return 'default';
 }
 
-/** Coerce any backend/route value into a valid 1|2|3 difficulty, defaulting to 1. */
 export function normalizeDifficultyLevel(value: unknown): DifficultyLevel {
   const n = typeof value === 'string' ? Number(value) : value;
   if (n === 2) return 2;
@@ -23,7 +21,6 @@ export function normalizeDifficultyLevel(value: unknown): DifficultyLevel {
   return 1;
 }
 
-/** Normalize backend repeatDays (JSON string | array | null) into number[]. */
 export function parseRepeatDays(value: string | number[] | null | undefined): number[] {
   if (!value) return [];
   if (Array.isArray(value)) return value.filter((n) => typeof n === 'number');
@@ -35,12 +32,10 @@ export function parseRepeatDays(value: string | number[] | null | undefined): nu
   }
 }
 
-/** Backend accepts arrays directly, so this is an identity passthrough for now. */
 export function serializeRepeatDays(days: number[]): number[] {
   return days;
 }
 
-/** Coerce backend targetObjects (array | JSON string | null) into a clean cocoLabel[] or null. */
 export function normalizeTargetObjects(value: unknown): string[] | null {
   let source = value;
   if (typeof source === 'string') {

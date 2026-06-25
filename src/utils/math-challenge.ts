@@ -10,7 +10,7 @@ const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max 
 
 const newId = () => `${Date.now()}-${Math.random()}`;
 
-// Level 2 — moderate, wake-you-up but fair.
+// focus
 function generateFocusQuestion(): MathQuestion {
   const templates: (() => { prompt: string; answer: number })[] = [
     () => {
@@ -38,7 +38,7 @@ function generateFocusQuestion(): MathQuestion {
   return { ...templates[randomInt(0, templates.length - 1)](), id: newId() };
 }
 
-// Level 3 — harder, integer answers only.
+// hardcore
 function generateHardcoreQuestion(): MathQuestion {
   const templates: (() => { prompt: string; answer: number })[] = [
     () => {

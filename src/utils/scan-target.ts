@@ -5,7 +5,6 @@ export function pickRandomItem<T>(items: T[]): T | null {
   return items[Math.floor(Math.random() * items.length)] ?? null;
 }
 
-/** Objects allowed for a given pool. Empty/invalid pool -> all objects. */
 export function getObjectsFromPool(
   allObjects: ScanObject[],
   pool?: string[] | null,
@@ -16,7 +15,6 @@ export function getObjectsFromPool(
   return filtered.length > 0 ? filtered : allObjects;
 }
 
-/** Pick exactly one scan object: from the custom pool if set, else from all. */
 export function pickRandomScanObject(
   allObjects: ScanObject[],
   pool?: string[] | null,
@@ -24,7 +22,6 @@ export function pickRandomScanObject(
   return pickRandomItem(getObjectsFromPool(allObjects, pool));
 }
 
-/** Display the selected target names (max 4), or the random fallback copy. */
 export function getSelectedSummary(objects: ScanObject[], selectedLabels: string[]): string {
   if (selectedLabels.length === 0) {
     return 'Sistem akan memilih objek acak saat alarm berbunyi.';

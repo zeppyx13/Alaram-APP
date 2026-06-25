@@ -45,7 +45,6 @@ export type AuthData = {
   user: User;
 };
 
-// Raw alarm shape as returned by the backend (repeatDays may be a JSON string).
 export type ApiAlarm = {
   id: number;
   userId?: number;

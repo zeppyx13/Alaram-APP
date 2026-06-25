@@ -17,7 +17,6 @@ import { getToken } from '@/utils/storage';
 const baseURL = process.env.EXPO_PUBLIC_API_URL;
 
 if (!baseURL) {
-  // Surface misconfiguration early in dev. Network calls will fail otherwise.
   console.warn('EXPO_PUBLIC_API_URL is not set. Configure it in .env');
 }
 
@@ -34,10 +33,6 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-/**
- * Read the payload from a backend response. Backend wraps data in
- * `{ success, message, data }`, but we tolerate a raw value too.
- */
 function unwrap<T>(body: unknown): T {
   if (body && typeof body === 'object' && 'data' in body) {
     return (body as { data: T }).data;
@@ -131,7 +126,6 @@ export async function getAlarmSounds(): Promise<AlarmSoundPreset[]> {
     const data = unwrap<AlarmSoundPreset[]>(res.data);
     return Array.isArray(data) && data.length > 0 ? data : ALARM_SOUND_PRESETS;
   } catch (err) {
-    // Endpoint may not exist / be reachable; fall back to bundled metadata.
     console.warn('getAlarmSounds failed, using fallback presets', err);
     return ALARM_SOUND_PRESETS;
   }

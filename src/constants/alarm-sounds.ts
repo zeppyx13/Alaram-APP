@@ -2,10 +2,6 @@ import type { AlarmSoundKey, AlarmSoundPreset } from '@/types/api';
 
 export const DEFAULT_ALARM_SOUND_KEY: AlarmSoundKey = 'default';
 
-/**
- * Local fallback metadata. Used directly when GET /api/alarm-sounds fails,
- * and as display labels everywhere a soundKey needs a human name.
- */
 export const ALARM_SOUND_PRESETS: AlarmSoundPreset[] = [
   {
     key: 'default',
@@ -39,11 +35,6 @@ export const getAlarmSoundLabel = (soundKey?: string) => {
   return preset?.name ?? 'Default Beep';
 };
 
-/**
- * Static require() mapping. React Native cannot resolve dynamic require paths,
- * so every preset asset is listed explicitly. `default` reuses the existing
- * alarm.wav so old behaviour is unchanged.
- */
 export const ALARM_SOUND_ASSETS: Record<AlarmSoundKey, number> = {
   default: require('../../assets/sounds/alarm.wav'),
   classic: require('../../assets/sounds/classic.wav'),
@@ -52,7 +43,6 @@ export const ALARM_SOUND_ASSETS: Record<AlarmSoundKey, number> = {
   emergency: require('../../assets/sounds/emergency.wav'),
 };
 
-/** Resolve a soundKey to its bundled asset, falling back to default. */
 export function resolveAlarmSoundAsset(soundKey?: AlarmSoundKey): number {
   return ALARM_SOUND_ASSETS[soundKey ?? 'default'] ?? ALARM_SOUND_ASSETS.default;
 }

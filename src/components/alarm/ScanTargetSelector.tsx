@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/ui/AppButton';
-import { getObjectIcon } from '@/constants/objects';
+import { resolveScanObjectIcon } from '@/constants/objects';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { ScanObject } from '@/types/api';
 
@@ -81,7 +81,7 @@ export function ScanTargetSelector({
                     onPress={() => toggle(obj.cocoLabel)}
                     style={[styles.row, checked && styles.rowChecked]}>
                     <Ionicons
-                      name={getObjectIcon(obj.cocoLabel)}
+                      name={resolveScanObjectIcon(obj)}
                       size={22}
                       color={checked ? Colors.primary : Colors.textMuted}
                     />
