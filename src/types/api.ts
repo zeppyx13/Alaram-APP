@@ -8,6 +8,17 @@ export type AlarmSoundPreset = {
   description: string;
 };
 
+export type CustomAlarmSound = {
+  id: string;
+  name: string;
+  originalName?: string | null;
+  fileUrl: string;
+  mimeType: string;
+  extension: '.mp3' | '.wav' | string;
+  sizeBytes: number;
+  createdAt?: string;
+};
+
 export type User = {
   id: number;
   email: string;
@@ -54,6 +65,7 @@ export type ApiAlarm = {
   targetObjects?: string[] | null;
   difficultyLevel?: number | null;
   soundKey?: AlarmSoundKey | string | null;
+  customSoundId?: string | null;
   isActive: boolean;
   repeatDays: string | number[] | null;
   createdAt?: string;
@@ -67,6 +79,7 @@ export type AlarmPayload = {
   targetObjects?: string[] | null;
   difficultyLevel?: DifficultyLevel;
   soundKey?: AlarmSoundKey;
+  customSoundId?: string | null;
   isActive?: boolean;
   repeatDays?: number[];
 };

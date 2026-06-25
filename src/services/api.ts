@@ -7,11 +7,13 @@ import type {
   AlarmSoundPreset,
   ApiAlarm,
   AuthData,
+  CustomAlarmSound,
   ProCheckoutResponse,
   ScanObject,
   SubscriptionStatus,
   User,
 } from '@/types/api';
+import { mimeFromExtension } from '@/utils/audio-file-validation';
 import { getToken } from '@/utils/storage';
 
 const baseURL = process.env.EXPO_PUBLIC_API_URL;
@@ -92,6 +94,7 @@ export async function createAlarm(payload: AlarmPayload): Promise<ApiAlarm> {
     targetObjects: payload.targetObjects ?? null,
     difficultyLevel: payload.difficultyLevel ?? 1,
     soundKey: payload.soundKey ?? 'default',
+    customSoundId: payload.customSoundId ?? null,
   });
   return unwrap<ApiAlarm>(res.data);
 }
@@ -129,6 +132,72 @@ export async function getAlarmSounds(): Promise<AlarmSoundPreset[]> {
     console.warn('getAlarmSounds failed, using fallback presets', err);
     return ALARM_SOUND_PRESETS;
   }
+}
+
+// --- Custom alarm sounds (Pro only) ---
+function safeDecode(value?: string | null): string | null {
+  if (value == null) return value ?? null;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+// Backend nests the array unpredictably: envelope.data.data, envelope.data,
+// or a bare array. Dig through each candidate shape until we find the array.
+function extractCustomSounds(input: unknown): CustomAlarmSound[] {
+  const a = input as any;
+  const candidates = [a?.data?.data, a?.data, a];
+  for (const c of candidates) {
+    if (Array.isArray(c)) return c as CustomAlarmSound[];
+    if (c && Array.isArray(c.data)) return c.data as CustomAlarmSound[];
+  }
+  return [];
+}
+
+export async function getCustomAlarmSounds(): Promise<CustomAlarmSound[]> {
+  const res = await api.get('/alarm-sounds/custom');
+  // Pass the full envelope (res.data) so the extractor can reach .data.data.
+  const sounds = extractCustomSounds(res.data).map((s) => ({
+    ...s,
+    name: safeDecode(s.name) ?? s.name,
+    originalName: safeDecode(s.originalName),
+  }));
+  if (__DEV__) {
+    console.log('[custom-sounds] normalized', { count: sounds.length });
+  }
+  return sounds;
+}
+
+export async function uploadCustomAlarmSound(input: {
+  uri: string;
+  name: string;
+  mimeType?: string | null;
+  displayName?: string;
+}): Promise<CustomAlarmSound> {
+  const formData = new FormData();
+  formData.append('file', {
+    uri: input.uri,
+    name: input.name,
+    type: input.mimeType || mimeFromExtension(input.name),
+  } as any);
+
+  if (input.displayName?.trim()) {
+    formData.append('name', input.displayName.trim());
+  }
+
+  const res = await api.post('/alarm-sounds/custom', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  const body = res.data as any;
+  // Tolerate the same nesting variance as the list endpoint.
+  const obj = (body?.data?.data ?? body?.data ?? body) as CustomAlarmSound;
+  return { ...obj, name: safeDecode(obj?.name) ?? obj?.name, originalName: safeDecode(obj?.originalName) };
+}
+
+export async function deleteCustomAlarmSound(id: string): Promise<void> {
+  await api.delete(`/alarm-sounds/custom/${id}`);
 }
 
 // --- Scan objects ---

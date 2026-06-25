@@ -23,8 +23,9 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarmSound } from '@/hooks/use-alarm-sound';
 import { useAuth } from '@/hooks/use-auth';
 import { useModel } from '@/hooks/use-model';
-import { dismissAlarmLog } from '@/services/api';
+import { dismissAlarmLog, getCustomAlarmSounds } from '@/services/api';
 import { normalizeDifficultyLevel, normalizeSoundKey } from '@/utils/alarm';
+import { toAbsoluteAudioUrl } from '@/utils/audio-url';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
 import {
   generateMathQuestions,
@@ -52,6 +53,8 @@ export default function ScanScreen() {
     targetIcon?: string;
     difficultyLevel?: string;
     soundKey?: string;
+    customSoundId?: string;
+    customSoundUrl?: string;
   }>();
 
   const targetObject = params.targetObject || 'bottle';
@@ -59,6 +62,8 @@ export default function ScanScreen() {
   const targetIcon = (params.targetIcon || getObjectIcon(targetObject)) as IoniconName;
   const difficultyLevel = normalizeDifficultyLevel(params.difficultyLevel);
   const soundKey = normalizeSoundKey(params.soundKey);
+  const customSoundId = params.customSoundId || '';
+  const paramCustomSoundUrl = params.customSoundUrl || '';
 
   const [permission, requestPermission] = useCameraPermissions();
   const { model, loading: modelLoading, error: modelError } = useModel();
@@ -78,6 +83,7 @@ export default function ScanScreen() {
   const [scanStage, setScanStage] = useState<'scanning' | 'math' | 'success'>('scanning');
   const [questions, setQuestions] = useState<MathQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [customSoundUrl, setCustomSoundUrl] = useState(paramCustomSoundUrl);
 
   // Refs the realtime loop reads (state closures are stale inside the loop).
   const scanStageRef = useRef(scanStage);
@@ -90,11 +96,29 @@ export default function ScanScreen() {
     modelRef.current = model;
   }, [model]);
 
-  // Loop the alarm's selected sound while the scan screen is mounted; stop on unmount.
+  // If we only got a customSoundId (no resolved URL), fetch it once. Failure is
+  // fine — playback falls back to the preset soundKey.
   useEffect(() => {
-    playAlarm(soundKey);
+    if (customSoundUrl || !customSoundId) return;
+    let active = true;
+    getCustomAlarmSounds()
+      .then((sounds) => {
+        const match = sounds.find((s) => s.id === customSoundId);
+        const url = toAbsoluteAudioUrl(match?.fileUrl);
+        if (active && url) setCustomSoundUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [customSoundId, customSoundUrl]);
+
+  // Loop the alarm's selected sound while the scan screen is mounted; stop on unmount.
+  // Custom sound is tried first, falling back to the preset key inside playAlarm.
+  useEffect(() => {
+    playAlarm({ soundKey, customSoundUrl: customSoundUrl || null });
     return () => stopAlarm();
-  }, [playAlarm, stopAlarm, soundKey]);
+  }, [playAlarm, stopAlarm, soundKey, customSoundUrl]);
 
   // Mount/unmount guards so detection loops never outlive the screen.
   useEffect(() => {

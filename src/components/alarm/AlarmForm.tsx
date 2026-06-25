@@ -11,9 +11,9 @@ import { ALARM_SOUND_PRESETS, getAlarmSoundLabel } from '@/constants/alarm-sound
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useScanObjects } from '@/hooks/use-scan-objects';
-import { getAlarmSounds } from '@/services/api';
+import { getAlarmSounds, getCustomAlarmSounds } from '@/services/api';
 import type { AlarmFormValues, AlarmSoundKey, DifficultyLevel, RepeatDay } from '@/types/alarm';
-import type { AlarmSoundPreset } from '@/types/api';
+import type { AlarmSoundPreset, CustomAlarmSound } from '@/types/api';
 import { getSelectedSummary } from '@/utils/scan-target';
 
 import { AlarmSoundSelector } from './AlarmSoundSelector';
@@ -50,7 +50,11 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
     initialValues?.difficultyLevel ?? 1,
   );
   const [soundKey, setSoundKey] = useState<AlarmSoundKey>(initialValues?.soundKey ?? 'default');
+  const [customSoundId, setCustomSoundId] = useState<string | null>(
+    initialValues?.customSoundId ?? null,
+  );
   const [soundPresets, setSoundPresets] = useState<AlarmSoundPreset[]>(ALARM_SOUND_PRESETS);
+  const [customSounds, setCustomSounds] = useState<CustomAlarmSound[]>([]);
   const [selectorVisible, setSelectorVisible] = useState(false);
   const [soundSelectorVisible, setSoundSelectorVisible] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -68,8 +72,32 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
     };
   }, []);
 
+  // Pro only: load custom sounds so the card can show the selected sound's name.
+  useEffect(() => {
+    if (!isPro) return;
+    let active = true;
+    getCustomAlarmSounds()
+      .then((sounds) => {
+        if (active) setCustomSounds(sounds);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isPro]);
+
   // Free users keep random behaviour; their pool is always ignored.
   const customActive = isPro && targetObjects.length > 0;
+
+  const selectedCustomSound = customSoundId
+    ? customSounds.find((s) => s.id === customSoundId)
+    : undefined;
+  const soundCardTitle = customSoundId
+    ? (selectedCustomSound?.name ?? 'Custom Sound')
+    : getAlarmSoundLabel(soundKey);
+  const soundCardDesc = customSoundId
+    ? 'Custom Sound'
+    : 'Ketuk untuk memilih dan mendengarkan preview.';
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
@@ -116,6 +144,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       targetObjects: customActive ? targetObjects : null,
       difficultyLevel,
       soundKey,
+      customSoundId: isPro ? customSoundId : null,
       repeatDays,
       isActive,
     });
@@ -186,8 +215,8 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
           </View>
           <View style={styles.cardBody}>
             <Text style={styles.kicker}>Alarm Sound</Text>
-            <Text style={styles.cardTitle}>{getAlarmSoundLabel(soundKey)}</Text>
-            <Text style={styles.cardDesc}>Ketuk untuk memilih dan mendengarkan preview.</Text>
+            <Text style={styles.cardTitle}>{soundCardTitle}</Text>
+            <Text style={styles.cardDesc}>{soundCardDesc}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={Colors.textSubtle} />
         </Pressable>
@@ -235,10 +264,15 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
         visible={soundSelectorVisible}
         presets={soundPresets}
         selectedKey={soundKey}
+        selectedCustomSoundId={customSoundId}
+        isPro={isPro}
         onClose={() => setSoundSelectorVisible(false)}
-        onSave={(key) => {
+        onSave={({ soundKey: key, customSoundId: nextCustomId }) => {
           setSoundKey(key);
+          setCustomSoundId(nextCustomId);
           setSoundSelectorVisible(false);
+          // Keep the local list fresh so the card shows the right name after upload.
+          if (nextCustomId && isPro) getCustomAlarmSounds().then(setCustomSounds).catch(() => {});
         }}
       />
     </View>

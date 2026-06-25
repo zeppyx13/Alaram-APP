@@ -5,8 +5,14 @@ import { Platform } from 'react-native';
 
 import { resolveScanObjectIcon } from '@/constants/objects';
 import { getRandomScanObject } from '@/constants/scan-objects';
-import { getAlarmById, getScanObjects, triggerAlarmLog } from '@/services/api';
+import {
+  getAlarmById,
+  getCustomAlarmSounds,
+  getScanObjects,
+  triggerAlarmLog,
+} from '@/services/api';
 import { normalizeDifficultyLevel, normalizeSoundKey, normalizeTargetObjects } from '@/utils/alarm';
+import { toAbsoluteAudioUrl } from '@/utils/audio-url';
 import { setupNotifications } from '@/utils/notifications';
 import { pickRandomScanObject } from '@/utils/scan-target';
 
@@ -17,6 +23,7 @@ type AlarmPayload = {
   time?: string;
   difficultyLevel?: number | string;
   soundKey?: string;
+  customSoundId?: string | null;
 };
 
 async function handleAlarmResponse(response: Notifications.NotificationResponse) {
@@ -41,10 +48,12 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
   let difficultyLevel = normalizeDifficultyLevel(data.difficultyLevel);
 
   let soundKey = normalizeSoundKey(data.soundKey);
+  let customSoundId: string | null = data.customSoundId ?? null;
   try {
     const [alarm, scanObjects] = await Promise.all([getAlarmById(alarmId), getScanObjects()]);
     difficultyLevel = normalizeDifficultyLevel(alarm.difficultyLevel);
     soundKey = normalizeSoundKey(alarm.soundKey);
+    customSoundId = alarm.customSoundId ?? null;
     const pool = normalizeTargetObjects(alarm.targetObjects);
     const picked = pickRandomScanObject(scanObjects, pool);
     if (picked) {
@@ -63,6 +72,19 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
     nameId = local.nameId;
   }
 
+  // Resolve the custom sound's playable URL. Network failure here must not block
+  // the alarm — we fall back to the preset soundKey on the scan screen.
+  let customSoundUrl = '';
+  if (customSoundId) {
+    try {
+      const sounds = await getCustomAlarmSounds();
+      const match = sounds.find((s) => s.id === customSoundId);
+      customSoundUrl = toAbsoluteAudioUrl(match?.fileUrl) ?? '';
+    } catch (err) {
+      console.warn('custom sound resolve failed, using preset fallback', err);
+    }
+  }
+
   router.push({
     pathname: '/scan',
     params: {
@@ -73,6 +95,8 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
       targetIcon: resolveScanObjectIcon({ cocoLabel, emoji: iconName }),
       difficultyLevel: String(difficultyLevel),
       soundKey,
+      customSoundId: customSoundId ?? '',
+      customSoundUrl,
     },
   });
 }

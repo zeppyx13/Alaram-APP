@@ -4,7 +4,7 @@
     "slug": "SnapWake",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logo/SnapWake_BG.png",
+    "icon": "./assets/logo/icon-app.png",
     "scheme": "snapwake",
     "userInterfaceStyle": "automatic",
     "android": {
@@ -18,8 +18,8 @@
       ],
       "adaptiveIcon": {
         "backgroundColor": "#0D2B2B",
-        "foregroundImage": "./assets/logo/SnapWake.png",
-        "monochromeImage": "./assets/logo/SnapWake.png"
+        "foregroundImage": "./assets/logo/icon-foreground.png",
+        "monochromeImage": "./assets/logo/icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.SnapWake"
@@ -34,10 +34,10 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#0D2B2B",
-          "image": "./assets/logo/SnapWake.png",
+          "image": "./assets/logo/splash-mark.png",
           "imageWidth": 220,
           "android": {
-            "image": "./assets/logo/SnapWake.png",
+            "image": "./assets/logo/splash-mark.png",
             "imageWidth": 220
           }
         }

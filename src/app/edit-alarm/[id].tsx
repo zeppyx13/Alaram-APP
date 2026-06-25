@@ -39,6 +39,7 @@ export default function EditAlarmScreen() {
             targetObjects: alarm.targetObjects ?? [],
             difficultyLevel: alarm.difficultyLevel,
             soundKey: alarm.soundKey,
+            customSoundId: alarm.customSoundId ?? null,
             repeatDays: alarm.repeatDays as RepeatDay[],
             isActive: alarm.isActive,
           });
@@ -65,6 +66,7 @@ export default function EditAlarmScreen() {
           targetObjects: values.targetObjects ?? null,
           difficultyLevel: values.difficultyLevel,
           soundKey: values.soundKey,
+          customSoundId: values.customSoundId ?? null,
           repeatDays: values.repeatDays,
           isActive: values.isActive,
         }),

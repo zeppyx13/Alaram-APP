@@ -65,6 +65,7 @@ export function normalizeAlarm(raw: ApiAlarm): Alarm {
     targetObjects: normalizeTargetObjects(raw.targetObjects),
     difficultyLevel: normalizeDifficultyLevel(raw.difficultyLevel),
     soundKey: normalizeSoundKey(raw.soundKey),
+    customSoundId: raw.customSoundId ?? null,
     isActive: raw.isActive,
     repeatDays: parseRepeatDays(raw.repeatDays),
     createdAt: raw.createdAt,

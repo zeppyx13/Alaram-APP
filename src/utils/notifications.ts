@@ -95,6 +95,7 @@ export async function scheduleAlarmNotification(alarm: Alarm): Promise<string | 
         time: alarm.time,
         difficultyLevel: alarm.difficultyLevel ?? 1,
         soundKey: alarm.soundKey ?? 'default',
+        customSoundId: alarm.customSoundId ?? null,
       },
     },
     trigger: {

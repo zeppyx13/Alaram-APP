@@ -15,6 +15,7 @@ export type Alarm = {
   targetObjectEmoji?: string;
   difficultyLevel: DifficultyLevel;
   soundKey: AlarmSoundKey;
+  customSoundId?: string | null;
   isActive: boolean;
   repeatDays: number[];
   createdAt?: string;
@@ -28,6 +29,7 @@ export type AlarmFormValues = {
   targetObjects?: string[] | null;
   difficultyLevel: DifficultyLevel;
   soundKey: AlarmSoundKey;
+  customSoundId?: string | null;
   repeatDays: RepeatDay[];
   isActive: boolean;
 };
