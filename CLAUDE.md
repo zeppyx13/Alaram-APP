@@ -4,6 +4,12 @@ This file provides guidance to Claude Code when working with this repository.
 
 @AGENTS.md
 
+> Native Alarm Mode includes manual Android code under
+> `android/app/src/main/java/com/anonymous/SnapWake/nativealarm/` plus manual
+> AndroidManifest/MainActivity/MainApplication edits. Do not run
+> `npx expo prebuild --clean` without porting these native changes to a config
+> plugin — see `docs/NATIVE_ALARM_MODE.md`.
+
 ---
 
 ## Critical Project Context

@@ -1,22 +1,35 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
+import { useGamification } from '@/hooks/use-gamification';
+import { formatDuration, formatXp, getLevelTitle, normalizeProgress } from '@/utils/gamification';
 
 export default function ProfileScreen() {
   const { user, authenticated, logout, refreshUser } = useAuth();
+  const { stats, refreshing, refetch } = useGamification();
   const isPro = Boolean(user?.isPro);
 
-  // Refresh user when the tab gains focus so plan changes show up without relaunch.
+  // Refresh user + gamification when the tab gains focus.
   useFocusEffect(
     useCallback(() => {
-      if (authenticated) refreshUser().catch(() => {});
-    }, [authenticated, refreshUser]),
+      if (authenticated) {
+        refreshUser().catch(() => {});
+        refetch();
+      }
+    }, [authenticated, refreshUser, refetch]),
   );
+
+  const level = stats?.level ?? 1;
+  const levelTitle = stats?.levelTitle || getLevelTitle(level);
+  const totalXp = stats?.totalXp ?? 0;
+  const nextLevelXp = stats?.nextLevelXp ?? 0;
+  const progress = normalizeProgress(stats?.progressToNextLevel);
+  const hasStats = stats != null && totalXp > 0;
 
   const displayName = user?.name?.trim() || user?.email || 'Guest User';
   const initial = displayName.charAt(0).toUpperCase();
@@ -43,7 +56,18 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Text style={styles.header}>Profile</Text>
 
-      <View style={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          authenticated ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refetch}
+              tintColor={Colors.primary}
+            />
+          ) : undefined
+        }>
         <View style={styles.card}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{authenticated ? initial : 'G'}</Text>
@@ -67,6 +91,56 @@ export default function ProfileScreen() {
             )
           ) : null}
         </View>
+
+        {authenticated ? (
+          <View style={styles.gameCard}>
+            <View style={styles.gameHead}>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelBadgeText}>{level}</Text>
+              </View>
+              <View style={styles.gameHeadBody}>
+                <Text style={styles.gameLevelTitle}>Level {level}</Text>
+                <Text style={styles.gameLevelSub}>{levelTitle}</Text>
+              </View>
+            </View>
+
+            {hasStats ? (
+              <>
+                <Text style={styles.xpText}>
+                  XP {formatXp(totalXp)}
+                  {nextLevelXp > 0 ? ` / ${formatXp(nextLevelXp)}` : ''}
+                </Text>
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
+                </View>
+
+                <View style={styles.statGrid}>
+                  <Text style={styles.statItem}>
+                    🔥 Current Streak: {stats?.currentStreak ?? 0} days
+                  </Text>
+                  <Text style={styles.statItem}>
+                    🏆 Best Streak: {stats?.bestStreak ?? 0} days
+                  </Text>
+                  <Text style={styles.statItem}>
+                    ⚡ Fastest Wake: {formatDuration(stats?.fastestWakeSeconds)}
+                  </Text>
+                  <Text style={styles.statItem}>
+                    📷 Cleared: {stats?.totalAlarmsCleared ?? 0} alarms
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <Text style={styles.gameFallback}>
+                {formatXp(totalXp)} XP{'\n'}Start clearing alarms to earn XP.
+              </Text>
+            )}
+
+            <Pressable style={styles.leagueButton} onPress={() => router.push('/leaderboard')}>
+              <Ionicons name="trophy" size={16} color={Colors.darkBrown} />
+              <Text style={styles.leagueButtonText}>Wake League</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         {authenticated && !isPro ? (
           <Pressable style={styles.upgradeCard} onPress={() => router.push('/upgrade-plan')}>
@@ -92,7 +166,7 @@ export default function ProfileScreen() {
             <Text style={styles.buttonText}>Login / Register</Text>
           </Pressable>
         )}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -112,7 +186,91 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.xl,
+    paddingBottom: Spacing.xxxl,
     gap: Spacing.xl,
+  },
+  gameCard: {
+    backgroundColor: Colors.surfaceSoft,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.xl,
+    gap: Spacing.md,
+  },
+  gameHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  levelBadge: {
+    width: 52,
+    height: 52,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  levelBadgeText: {
+    color: Colors.darkBrown,
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  gameHeadBody: {
+    flex: 1,
+  },
+  gameLevelTitle: {
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  gameLevelSub: {
+    color: Colors.accent,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  xpText: {
+    color: Colors.primarySoft,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  progressTrack: {
+    height: 10,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.surface,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.primary,
+  },
+  statGrid: {
+    gap: Spacing.xs,
+    marginTop: Spacing.xs,
+  },
+  statItem: {
+    color: Colors.text,
+    fontSize: 14,
+  },
+  gameFallback: {
+    color: Colors.textSubtle,
+    fontSize: 14,
+    lineHeight: 22,
+  },
+  leagueButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.primary,
+    borderRadius: Radius.pill,
+    paddingVertical: Spacing.md,
+    marginTop: Spacing.sm,
+  },
+  leagueButtonText: {
+    color: Colors.darkBrown,
+    fontSize: 15,
+    fontWeight: '800',
   },
   card: {
     backgroundColor: Colors.card,

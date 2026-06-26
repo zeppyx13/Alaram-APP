@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useLogs } from '@/hooks/use-logs';
 import type { AlarmLog } from '@/types/api';
+import { formatDuration } from '@/utils/gamification';
 
 function formatDateTime(value?: string | null): string {
   if (!value) return '-';
@@ -19,6 +20,12 @@ function formatDateTime(value?: string | null): string {
 
 function LogCard({ log }: { log: AlarmLog }) {
   const dismissed = !!log.dismissedAt;
+  const hasXp = typeof log.xpEarned === 'number' && log.xpEarned > 0;
+  const hasDuration = typeof log.wakeDurationSeconds === 'number';
+  const statParts: string[] = [];
+  if (hasXp) statParts.push(`+${log.xpEarned} XP`);
+  if (hasDuration) statParts.push(formatDuration(log.wakeDurationSeconds));
+
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
@@ -31,6 +38,9 @@ function LogCard({ log }: { log: AlarmLog }) {
       <Text style={styles.cardMeta}>Berbunyi: {formatDateTime(log.triggeredAt)}</Text>
       {dismissed ? (
         <Text style={styles.cardMeta}>Dimatikan: {formatDateTime(log.dismissedAt)}</Text>
+      ) : null}
+      {statParts.length > 0 ? (
+        <Text style={styles.cardStat}>{statParts.join(' · ')}</Text>
       ) : null}
     </View>
   );
@@ -154,6 +164,12 @@ const styles = StyleSheet.create({
   cardMeta: {
     color: Colors.textSubtle,
     fontSize: 13,
+  },
+  cardStat: {
+    color: Colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: Spacing.xs,
   },
   badge: {
     borderRadius: Radius.pill,

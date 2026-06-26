@@ -1,16 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { getAlarmSoundLabel } from '@/constants/alarm-sounds';
+import { getAlarmSoundDisplayName } from '@/constants/alarm-sounds';
 import { getObjectIcon } from '@/constants/objects';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 import type { Alarm } from '@/types/alarm';
+import type { CustomAlarmSound } from '@/types/api';
 
 type AlarmCardProps = {
   alarm: Alarm;
   onPress?: () => void;
   onLongPress?: () => void;
   onToggle?: (value: boolean) => void;
+  customSounds?: CustomAlarmSound[];
 };
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -30,7 +32,7 @@ function formatRepeat(days: number[]) {
     .join(' ');
 }
 
-export function AlarmCard({ alarm, onPress, onLongPress, onToggle }: AlarmCardProps) {
+export function AlarmCard({ alarm, onPress, onLongPress, onToggle, customSounds }: AlarmCardProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -53,7 +55,9 @@ export function AlarmCard({ alarm, onPress, onLongPress, onToggle }: AlarmCardPr
         </View>
         <View style={styles.metaRow}>
           <Ionicons name="musical-notes-outline" size={13} color={Colors.textSubtle} />
-          <Text style={styles.soundText}>{getAlarmSoundLabel(alarm.soundKey)}</Text>
+          <Text style={styles.soundText}>
+            {getAlarmSoundDisplayName(alarm.soundKey, alarm.customSoundId, customSounds)}
+          </Text>
         </View>
         <View style={styles.bottomRow}>
           <Text style={styles.repeat}>{formatRepeat(alarm.repeatDays)}</Text>

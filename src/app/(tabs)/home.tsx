@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmCard } from '@/components/alarm/AlarmCard';
@@ -11,15 +11,24 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
+import { useAuth } from '@/hooks/use-auth';
+import { getCustomAlarmSounds } from '@/services/api';
+import type { CustomAlarmSound } from '@/types/api';
 
 export default function HomeScreen() {
   const { alarms, loading, error, fetchAlarms, deleteExistingAlarm, toggleAlarm } = useAlarms();
-  const { alert, confirm } = useDialog();
+  const { alert: showAlert, confirm } = useDialog();
+  const { user } = useAuth();
+  const isPro = Boolean(user?.isPro);
+  const [customSounds, setCustomSounds] = useState<CustomAlarmSound[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       fetchAlarms();
-    }, [fetchAlarms]),
+      if (isPro) {
+        getCustomAlarmSounds().then(setCustomSounds).catch(() => {});
+      }
+    }, [fetchAlarms, isPro]),
   );
 
   const nextAlarm = useMemo(() => {
@@ -43,7 +52,7 @@ export default function HomeScreen() {
     try {
       await toggleAlarm(id, value);
     } catch (err) {
-      alert({
+      showAlert({
         title: 'Gagal',
         message: err instanceof Error ? err.message : 'Gagal mengubah status alarm',
       });
@@ -61,7 +70,7 @@ export default function HomeScreen() {
     try {
       await deleteExistingAlarm(id);
     } catch {
-      alert({ title: 'Gagal', message: 'Gagal menghapus alarm' });
+      showAlert({ title: 'Gagal', message: 'Gagal menghapus alarm' });
     }
   };
 
@@ -105,7 +114,7 @@ export default function HomeScreen() {
           {nextAlarm ? (
             <Text style={styles.nextMeta}>
               {nextAlarm.label} · scan{' '}
-              <Ionicons name="dice-outline" size={14} color={Colors.surface} /> random target
+              <Ionicons name="dice-outline" size={14} color={Colors.surface} />random target
             </Text>
           ) : (
             <Text style={styles.nextMeta}>Tidak ada alarm aktif</Text>
@@ -125,6 +134,7 @@ export default function HomeScreen() {
               }
               onToggle={(value) => handleToggle(alarm.id, value)}
               onLongPress={() => handleDelete(alarm.id, alarm.label)}
+              customSounds={customSounds}
             />
           ))}
         </View>
@@ -151,6 +161,7 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
         {renderBody()}
+
       </ScrollView>
     </SafeAreaView>
   );
