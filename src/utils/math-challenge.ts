@@ -6,13 +6,50 @@ export interface MathQuestion {
   answer: number;
 }
 
-const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+type QuestionDraft = {
+  prompt: string;
+  answer: number;
+};
+
+const randomInt = (min: number, max: number) =>
+  Math.floor(Math.random() * (max - min + 1)) + min;
 
 const newId = () => `${Date.now()}-${Math.random()}`;
 
-// focus
+const roundToTwo = (value: number) => Math.round(value * 100) / 100;
+
+const hasMaxTwoDecimals = (value: number) => {
+  if (!Number.isFinite(value)) return false;
+
+  const scaled = value * 100;
+  return Math.abs(scaled - Math.round(scaled)) < 1e-8;
+};
+
+const createSafeQuestion = (factory: () => QuestionDraft): MathQuestion => {
+  for (let i = 0; i < 30; i += 1) {
+    const draft = factory();
+
+    if (Number.isFinite(draft.answer) && hasMaxTwoDecimals(draft.answer)) {
+      return {
+        id: newId(),
+        prompt: draft.prompt,
+        answer: roundToTwo(draft.answer),
+      };
+    }
+  }
+
+  return {
+    id: newId(),
+    prompt: '27 × 14',
+    answer: 378,
+  };
+};
+
+const pick = <T,>(items: T[]): T => items[randomInt(0, items.length - 1)];
+
+// focus: sedang, mayoritas jawaban bilangan bulat
 function generateFocusQuestion(): MathQuestion {
-  const templates: (() => { prompt: string; answer: number })[] = [
+  const templates: (() => QuestionDraft)[] = [
     () => {
       const a = randomInt(6, 15);
       const b = randomInt(4, 12);
@@ -32,53 +69,123 @@ function generateFocusQuestion(): MathQuestion {
       const divisor = randomInt(3, 12);
       const quotient = randomInt(4, 15);
       const plus = randomInt(5, 25);
-      return { prompt: `${divisor * quotient} ÷ ${divisor} + ${plus}`, answer: quotient + plus };
+      const dividend = divisor * quotient;
+
+      return {
+        prompt: `${dividend} ÷ ${divisor} + ${plus}`,
+        answer: quotient + plus,
+      };
+    },
+    () => {
+      const a = randomInt(12, 28);
+      const b = randomInt(8, 24);
+      const c = randomInt(2, 4);
+
+      return {
+        prompt: `(${a} + ${b}) × ${c}`,
+        answer: (a + b) * c,
+      };
     },
   ];
-  return { ...templates[randomInt(0, templates.length - 1)](), id: newId() };
+
+  return createSafeQuestion(pick(templates));
 }
 
-// hardcore
+// hardcore: lebih sulit, tapi tetap jawaban bulat / max 2 desimal
 function generateHardcoreQuestion(): MathQuestion {
-  const templates: (() => { prompt: string; answer: number })[] = [
+  const percentQuestions: QuestionDraft[] = [
+    { prompt: '12.5% dari 320', answer: 40 },
+    { prompt: '15% dari 360', answer: 54 },
+    { prompt: '17.5% dari 400', answer: 70 },
+    { prompt: '25% dari 480', answer: 120 },
+    { prompt: '35% dari 240', answer: 84 },
+    { prompt: '40% dari 375', answer: 150 },
+    { prompt: '45% dari 260', answer: 117 },
+    { prompt: '62.5% dari 160', answer: 100 },
+  ];
+
+  const templates: (() => QuestionDraft)[] = [
     () => {
-      const a = randomInt(16, 29);
-      const b = randomInt(11, 19);
-      return { prompt: `${a} × ${b}`, answer: a * b };
+      const a = randomInt(17, 39);
+      const b = randomInt(12, 29);
+
+      return {
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+      };
     },
     () => {
-      const divisor = randomInt(6, 15);
-      const quotient = randomInt(8, 20);
-      const plus = randomInt(25, 80);
-      return { prompt: `${divisor * quotient} ÷ ${divisor} + ${plus}`, answer: quotient + plus };
-    },
-    () => {
-      const a = randomInt(12, 24);
-      const b = randomInt(5, 12);
-      const c = randomInt(20, 80);
-      return { prompt: `(${a} × ${b}) - ${c}`, answer: a * b - c };
-    },
-    () => {
-      const a = randomInt(30, 90);
-      const b = randomInt(20, 70);
-      const c = randomInt(2, 5);
-      return { prompt: `(${a} + ${b}) × ${c}`, answer: (a + b) * c };
-    },
-    () => {
-      const baseOptions = [120, 160, 200, 240, 300, 360, 400];
-      const percentOptions = [15, 20, 25, 30, 35, 40, 50];
-      const base = baseOptions[randomInt(0, baseOptions.length - 1)];
-      const percent = percentOptions[randomInt(0, percentOptions.length - 1)];
-      return { prompt: `${percent}% dari ${base}`, answer: (percent * base) / 100 };
-    },
-    () => {
-      const divisor = randomInt(9, 18);
-      const quotient = randomInt(8, 20);
+      const divisor = randomInt(8, 18);
+      const quotient = randomInt(12, 28);
       const multiplier = randomInt(4, 12);
-      return { prompt: `${divisor * quotient} ÷ ${divisor} × ${multiplier}`, answer: quotient * multiplier };
+      const plus = randomInt(25, 90);
+      const dividend = divisor * quotient;
+
+      return {
+        prompt: `${dividend} ÷ ${divisor} × ${multiplier} + ${plus}`,
+        answer: quotient * multiplier + plus,
+      };
+    },
+    () => {
+      const a = randomInt(16, 32);
+      const b = randomInt(7, 15);
+      const c = randomInt(35, 120);
+
+      return {
+        prompt: `(${a} × ${b}) - ${c}`,
+        answer: a * b - c,
+      };
+    },
+    () => {
+      const a = randomInt(45, 120);
+      const b = randomInt(30, 95);
+      const c = randomInt(3, 7);
+      const d = randomInt(40, 160);
+
+      return {
+        prompt: `(${a} + ${b}) × ${c} - ${d}`,
+        answer: (a + b) * c - d,
+      };
+    },
+    () => {
+      return pick(percentQuestions);
+    },
+    () => {
+      const divisor = randomInt(9, 20);
+      const quotient = randomInt(15, 35);
+      const a = randomInt(13, 28);
+      const b = randomInt(6, 14);
+      const dividend = divisor * quotient;
+
+      return {
+        prompt: `(${dividend} ÷ ${divisor}) + (${a} × ${b})`,
+        answer: quotient + a * b,
+      };
+    },
+    () => {
+      const a = randomInt(18, 35);
+      const b = randomInt(12, 24);
+      const c = randomInt(5, 12);
+
+      return {
+        prompt: `${a} × ${b} - ${c}²`,
+        answer: a * b - c * c,
+      };
+    },
+    () => {
+      const divisor = randomInt(6, 16);
+      const quotient = randomInt(20, 45);
+      const minus = randomInt(30, 120);
+      const dividend = divisor * quotient;
+
+      return {
+        prompt: `(${dividend} ÷ ${divisor})² - ${minus}`,
+        answer: quotient * quotient - minus,
+      };
     },
   ];
-  return { ...templates[randomInt(0, templates.length - 1)](), id: newId() };
+
+  return createSafeQuestion(pick(templates));
 }
 
 export function getQuestionCountForDifficulty(difficultyLevel: DifficultyLevel): number {
@@ -90,9 +197,21 @@ export function getQuestionCountForDifficulty(difficultyLevel: DifficultyLevel):
 export function generateMathQuestions(difficultyLevel: DifficultyLevel): MathQuestion[] {
   const count = getQuestionCountForDifficulty(difficultyLevel);
   if (count <= 0) return [];
-  return Array.from({ length: count }, () =>
-    difficultyLevel === 3 ? generateHardcoreQuestion() : generateFocusQuestion(),
-  );
+
+  const questions: MathQuestion[] = [];
+
+  while (questions.length < count) {
+    const question =
+      difficultyLevel === 3 ? generateHardcoreQuestion() : generateFocusQuestion();
+
+    const alreadyExists = questions.some((item) => item.prompt === question.prompt);
+
+    if (!alreadyExists) {
+      questions.push(question);
+    }
+  }
+
+  return questions;
 }
 
 export function generateReplacementQuestion(difficultyLevel: DifficultyLevel): MathQuestion {

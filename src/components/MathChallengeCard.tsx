@@ -32,13 +32,22 @@ export function MathChallengeCard({
 
   if (!question) return null;
 
+  const normalizeInputAnswer = (raw: string) => {
+    const value = Number(raw.trim().replace(',', '.'));
+    return Number.isFinite(value) ? Math.round(value * 100) / 100 : Number.NaN;
+  };
+
+  const isAnswerCorrect = (inputValue: number, correctAnswer: number) => {
+    return Math.abs(inputValue - correctAnswer) < 0.005;
+  };
+
   const submit = () => {
-    const value = Number(input.trim().replace(',', '.'));
+    const value = normalizeInputAnswer(input);
     if (input.trim() === '' || Number.isNaN(value)) {
       setError('Masukkan jawaban berupa angka.');
       return;
     }
-    if (value === question.answer) {
+    if (isAnswerCorrect(value, question.answer)) {
       setInput('');
       setError(null);
       onCorrectAnswer();
@@ -73,7 +82,7 @@ export function MathChallengeCard({
         }}
         placeholder="Jawaban"
         placeholderTextColor={Colors.textSubtle}
-        keyboardType="numeric"
+        keyboardType="decimal-pad"
         selectionColor={Colors.primary}
         onSubmitEditing={submit}
         autoFocus
