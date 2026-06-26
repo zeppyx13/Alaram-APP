@@ -368,12 +368,6 @@ export default function ScanScreen() {
           </View>
 
           <View style={styles.bottom}>
-            {__DEV__ && (
-              <AppButton 
-                title="🔧 Simulate Success" 
-                onPress={() => completeAlarmDismiss()} 
-              />
-            )}
             {modelLoading ? (
               <DetectionStatusCard status="Memuat model deteksi..." />
             ) : (

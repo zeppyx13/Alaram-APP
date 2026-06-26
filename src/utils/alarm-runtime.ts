@@ -57,11 +57,7 @@ export async function syncAlarmSchedule(alarm: Alarm): Promise<void> {
     const payload = buildNativeAlarmPayload(alarm, { customSoundUrl });
     if (payload) {
       try {
-        devLog('scheduling native alarm...', {
-          alarmId: payload.alarmId,
-          nextTriggerAt: payload.nextTriggerAt,
-          time: payload.time,
-        });
+        devLog('scheduling native alarm...', alarmId);
         const res = await scheduleNativeAlarm(payload);
         devLog('✅ Native alarm scheduled', alarmId, 'next=', res.nextTriggerAt);
         return; // native owns this alarm; skip expo fallback

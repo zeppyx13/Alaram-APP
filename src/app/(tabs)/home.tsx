@@ -11,7 +11,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
-import { isNativeAlarmSupported, scheduleNativeAlarm } from '@/native/native-alarm';
 
 export default function HomeScreen() {
   const { alarms, loading, error, fetchAlarms, deleteExistingAlarm, toggleAlarm } = useAlarms();
@@ -63,42 +62,6 @@ export default function HomeScreen() {
       await deleteExistingAlarm(id);
     } catch {
       showAlert({ title: 'Gagal', message: 'Gagal menghapus alarm' });
-    }
-  };
-
-  // DEV: Test native alarm scheduling in 60 seconds
-  const handleTestNativeAlarm = async () => {
-    if (!isNativeAlarmSupported()) {
-      Alert.alert('Native Alarm', 'NativeAlarmModule is NOT available. Rebuild native app first.');
-      return;
-    }
-    const triggerAt = Date.now() + 60_000;
-    const triggerDate = new Date(triggerAt);
-    const timeStr = `${String(triggerDate.getHours()).padStart(2, '0')}:${String(triggerDate.getMinutes()).padStart(2, '0')}`;
-    try {
-      const res = await scheduleNativeAlarm({
-        alarmId: 'dev-test-' + Date.now(),
-        label: 'DEV Test Alarm',
-        time: timeStr,
-        isActive: true,
-        repeatDays: [],
-        nextTriggerAt: triggerAt,
-        difficultyLevel: 1,
-        soundKey: 'default',
-        customSoundId: null,
-        customSoundUrl: null,
-        targetCandidates: [{ cocoLabel: 'bottle', nameId: 'Botol Minum', icon: 'water-outline' }],
-        fallbackTarget: { cocoLabel: 'bottle', nameId: 'Botol Minum', icon: 'water-outline' },
-      });
-      Alert.alert(
-        '✅ Native Alarm Scheduled',
-        `Alarm in 60s at ${timeStr}\nnextTriggerAt=${res.nextTriggerAt}\n\nRun:\nadb shell dumpsys alarm | findstr NativeAlarm\n\nto verify.`,
-      );
-    } catch (err) {
-      Alert.alert(
-        '❌ Native Schedule Failed',
-        err instanceof Error ? err.message : String(err),
-      );
     }
   };
 
@@ -189,18 +152,6 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}>
         {renderBody()}
 
-        {/* DEV-only: Native Alarm Debug Panel */}
-        {__DEV__ && Platform.OS === 'android' && (
-          <View style={styles.devPanel}>
-            <Text style={styles.devTitle}>🔧 DEV: Native Alarm Debug</Text>
-            <Text style={styles.devStatus}>
-              Module: {isNativeAlarmSupported() ? '✅ Available' : '❌ Missing'}
-            </Text>
-            <Pressable style={styles.devButton} onPress={handleTestNativeAlarm}>
-              <Text style={styles.devButtonText}>⏰ Schedule Test Alarm (60s)</Text>
-            </Pressable>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -267,35 +218,5 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: Spacing.lg,
-  },
-  devPanel: {
-    marginTop: Spacing.xxl,
-    padding: Spacing.lg,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: '#FF9800',
-    gap: Spacing.sm,
-  },
-  devTitle: {
-    color: '#FF9800',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  devStatus: {
-    color: Colors.primarySoft,
-    fontSize: 13,
-  },
-  devButton: {
-    backgroundColor: '#FF9800',
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-  },
-  devButtonText: {
-    color: '#000',
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

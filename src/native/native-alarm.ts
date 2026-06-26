@@ -41,7 +41,6 @@ type NativeAlarmModuleType = {
   cancelAlarm(alarmId: string): Promise<void>;
   cancelAllAlarms(): Promise<void>;
   stopRinging(): Promise<void>;
-  debugFireAlarm(payload: NativeAlarmPayload): Promise<void>;
 };
 
 const nativeModule: NativeAlarmModuleType | undefined = NativeModules.NativeAlarmModule;
@@ -143,7 +142,3 @@ export async function stopNativeRinging(): Promise<void> {
   }
 }
 
-export async function debugFireNativeAlarm(payload: NativeAlarmPayload): Promise<void> {
-  if (!isNativeAlarmSupported()) return;
-  await nativeModule!.debugFireAlarm(payload);
-}
