@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlarmForm } from '@/components/alarm/AlarmForm';
@@ -118,21 +118,25 @@ export default function EditAlarmScreen() {
           <Text style={styles.errorText}>{loadError}</Text>
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <AlarmForm
-            initialValues={initialValues ?? undefined}
-            submitLabel="Simpan Perubahan"
-            onSubmit={handleSubmit}
-            submitting={submitting}
-          />
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <AlarmForm
+              initialValues={initialValues ?? undefined}
+              submitLabel="Simpan Perubahan"
+              onSubmit={handleSubmit}
+              submitting={submitting}
+            />
 
-          <View style={styles.deleteBlock}>
-            <AppButton title="Hapus Alarm" variant="danger" onPress={handleDelete} />
-          </View>
-        </ScrollView>
+            <View style={styles.deleteBlock}>
+              <AppButton title="Hapus Alarm" variant="danger" onPress={handleDelete} />
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       )}
     </SafeAreaView>
   );
@@ -142,6 +146,9 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  flex: {
+    flex: 1,
   },
   cancel: {
     color: Colors.primary,
