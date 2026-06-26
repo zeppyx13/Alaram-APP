@@ -25,6 +25,9 @@ if (!baseURL) {
 export const api = create({
   baseURL,
   timeout: 10000,
+  headers: {
+    'ngrok-skip-browser-warning': 'true',
+  },
 });
 
 api.interceptors.request.use(async (config) => {
