@@ -23,7 +23,8 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarmSound } from '@/hooks/use-alarm-sound';
 import { useAuth } from '@/hooks/use-auth';
 import { useModel } from '@/hooks/use-model';
-import { dismissAlarmLog, getCustomAlarmSounds } from '@/services/api';
+import { stopNativeRinging } from '@/native/native-alarm';
+import { dismissAlarmLog, getCustomAlarmSounds, triggerAlarmLog } from '@/services/api';
 import { normalizeDifficultyLevel, normalizeSoundKey } from '@/utils/alarm';
 import { toAbsoluteAudioUrl } from '@/utils/audio-url';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
@@ -46,6 +47,7 @@ const TensorCamera = cameraWithTensors(CameraView as any);
 
 export default function ScanScreen() {
   const params = useLocalSearchParams<{
+    nativeAlarm?: string;
     alarmId?: string;
     logId?: string;
     targetObject?: string;
@@ -56,6 +58,8 @@ export default function ScanScreen() {
     customSoundId?: string;
     customSoundUrl?: string;
   }>();
+
+  const isNativeAlarm = params.nativeAlarm === '1';
 
   const targetObject = params.targetObject || 'bottle';
   const targetName = params.targetName || targetObject;
@@ -75,6 +79,8 @@ export default function ScanScreen() {
   const isProcessingRef = useRef(false);
   const isDismissedRef = useRef(false);
   const objectMatchedRef = useRef(false);
+  const hasCreatedNativeLog = useRef(false);
+  const nativeLogIdRef = useRef<number | null>(null);
   const lastDetectionAtRef = useRef(0);
   const modelRef = useRef<cocoSsd.ObjectDetection | null>(null);
 
@@ -113,12 +119,30 @@ export default function ScanScreen() {
     };
   }, [customSoundId, customSoundUrl]);
 
-  // Loop the alarm's selected sound while the scan screen is mounted; stop on unmount.
-  // Custom sound is tried first, falling back to the preset key inside playAlarm.
+  // Play the alarm sound using JS player if NOT native.
+  // If native, the NativeAlarmRingingService handles audio; we don't start JS audio
+  // so we avoid double audio, and we don't stop native audio until fully dismissed.
   useEffect(() => {
-    playAlarm({ soundKey, customSoundUrl: customSoundUrl || null });
-    return () => stopAlarm();
-  }, [playAlarm, stopAlarm, soundKey, customSoundUrl]);
+    if (!isNativeAlarm) {
+      playAlarm({ soundKey, customSoundUrl: customSoundUrl || null });
+    }
+    return () => {
+      if (!isNativeAlarm) stopAlarm();
+    };
+  }, [playAlarm, stopAlarm, soundKey, customSoundUrl, isNativeAlarm]);
+
+  // Native path opens scan without a logId — create one once, idempotently.
+  useEffect(() => {
+    if (!isNativeAlarm || params.logId || hasCreatedNativeLog.current) return;
+    const alarmId = params.alarmId ? Number(params.alarmId) : NaN;
+    if (!Number.isFinite(alarmId)) return;
+    hasCreatedNativeLog.current = true;
+    triggerAlarmLog(alarmId)
+      .then((log) => {
+        if (log?.id != null) nativeLogIdRef.current = Number(log.id);
+      })
+      .catch((err) => console.warn('native triggerAlarmLog failed', err));
+  }, [isNativeAlarm, params.logId, params.alarmId]);
 
   // Mount/unmount guards so detection loops never outlive the screen.
   useEffect(() => {
@@ -126,9 +150,11 @@ export default function ScanScreen() {
     return () => {
       isMountedRef.current = false;
       isDismissedRef.current = true;
-      stopAlarm();
+      // Note: we do NOT stopNativeRinging() on unmount.
+      // If the user backs out without completing the challenge, native sound continues.
+      if (!isNativeAlarm) stopAlarm();
     };
-  }, [stopAlarm]);
+  }, [stopAlarm, isNativeAlarm]);
 
   // Final dismissal: only after object match (L1) or all math answered (L2/3).
   const completeAlarmDismiss = useCallback(async () => {
@@ -137,8 +163,11 @@ export default function ScanScreen() {
     setScanStage('success');
     setStatus('Alarm dimatikan.');
     stopAlarm();
+    
+    // Crucial: Stop the native ringing ONLY when the alarm is successfully dismissed.
+    stopNativeRinging();
 
-    const logId = params.logId ? Number(params.logId) : null;
+    const logId = params.logId ? Number(params.logId) : nativeLogIdRef.current;
     if (logId) {
       try {
         await dismissAlarmLog(logId, 'scan');
@@ -339,6 +368,12 @@ export default function ScanScreen() {
           </View>
 
           <View style={styles.bottom}>
+            {__DEV__ && (
+              <AppButton 
+                title="🔧 Simulate Success" 
+                onPress={() => completeAlarmDismiss()} 
+              />
+            )}
             {modelLoading ? (
               <DetectionStatusCard status="Memuat model deteksi..." />
             ) : (

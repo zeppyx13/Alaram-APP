@@ -10,6 +10,7 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
 import type { AlarmFormValues } from '@/types/alarm';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { maybePromptExactAlarmPermission } from '@/utils/native-alarm-permissions';
 
 export default function CreateAlarmScreen() {
   const { createNewAlarm } = useAlarms();
@@ -30,6 +31,8 @@ export default function CreateAlarmScreen() {
         repeatDays: values.repeatDays,
         isActive: values.isActive,
       });
+      // Surface exact-alarm permission so Native Alarm Mode can ring like a real alarm.
+      await maybePromptExactAlarmPermission();
       router.replace('/(tabs)/home');
     } catch (err) {
       alert({ title: 'Gagal', message: getApiErrorMessage(err, 'Gagal menyimpan alarm') });
