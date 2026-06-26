@@ -66,7 +66,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       .then((presets) => {
         if (active && presets.length > 0) setSoundPresets(presets);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -80,7 +80,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
       .then((sounds) => {
         if (active) setCustomSounds(sounds);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -155,6 +155,11 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
 
       <TimePicker label="Waktu" value={time} onChange={setTime} error={errors.time} />
 
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Ulangi</Text>
+        <RepeatDaysSelector value={repeatDays} onChange={setRepeatDays} />
+      </View>
+
       <AppInput
         label="Label"
         value={label}
@@ -222,11 +227,6 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
         </Pressable>
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Ulangi</Text>
-        <RepeatDaysSelector value={repeatDays} onChange={setRepeatDays} />
-      </View>
-
       <View style={styles.switchRow}>
         <Text style={styles.sectionLabel}>Aktif</Text>
         <Switch
@@ -272,7 +272,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
           setCustomSoundId(nextCustomId);
           setSoundSelectorVisible(false);
           // Keep the local list fresh so the card shows the right name after upload.
-          if (nextCustomId && isPro) getCustomAlarmSounds().then(setCustomSounds).catch(() => {});
+          if (nextCustomId && isPro) getCustomAlarmSounds().then(setCustomSounds).catch(() => { });
         }}
       />
     </View>
