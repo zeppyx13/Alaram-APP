@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,15 +11,24 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarms } from '@/hooks/use-alarms';
+import { useAuth } from '@/hooks/use-auth';
+import { getCustomAlarmSounds } from '@/services/api';
+import type { CustomAlarmSound } from '@/types/api';
 
 export default function HomeScreen() {
   const { alarms, loading, error, fetchAlarms, deleteExistingAlarm, toggleAlarm } = useAlarms();
   const { alert: showAlert, confirm } = useDialog();
+  const { user } = useAuth();
+  const isPro = Boolean(user?.isPro);
+  const [customSounds, setCustomSounds] = useState<CustomAlarmSound[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       fetchAlarms();
-    }, [fetchAlarms]),
+      if (isPro) {
+        getCustomAlarmSounds().then(setCustomSounds).catch(() => {});
+      }
+    }, [fetchAlarms, isPro]),
   );
 
   const nextAlarm = useMemo(() => {
@@ -125,6 +134,7 @@ export default function HomeScreen() {
               }
               onToggle={(value) => handleToggle(alarm.id, value)}
               onLongPress={() => handleDelete(alarm.id, alarm.label)}
+              customSounds={customSounds}
             />
           ))}
         </View>

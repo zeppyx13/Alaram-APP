@@ -7,7 +7,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { useDialog } from '@/components/ui/AppDialog';
 import { AppInput } from '@/components/ui/AppInput';
 import { TimePicker } from '@/components/ui/TimePicker';
-import { ALARM_SOUND_PRESETS, getAlarmSoundLabel } from '@/constants/alarm-sounds';
+import { ALARM_SOUND_PRESETS, getAlarmSoundDisplayName } from '@/constants/alarm-sounds';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useScanObjects } from '@/hooks/use-scan-objects';
@@ -89,12 +89,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
   // Free users keep random behaviour; their pool is always ignored.
   const customActive = isPro && targetObjects.length > 0;
 
-  const selectedCustomSound = customSoundId
-    ? customSounds.find((s) => s.id === customSoundId)
-    : undefined;
-  const soundCardTitle = customSoundId
-    ? (selectedCustomSound?.name ?? 'Custom Sound')
-    : getAlarmSoundLabel(soundKey);
+  const soundCardTitle = getAlarmSoundDisplayName(soundKey, customSoundId, customSounds);
   const soundCardDesc = customSoundId
     ? 'Custom Sound'
     : 'Ketuk untuk memilih dan mendengarkan preview.';
