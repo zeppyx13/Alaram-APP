@@ -45,23 +45,6 @@ type NativeAlarmModuleType = {
 
 const nativeModule: NativeAlarmModuleType | undefined = NativeModules.NativeAlarmModule;
 
-// Log native module availability at startup so we immediately know if the bridge is working
-if (__DEV__) {
-  if (Platform.OS === 'android') {
-    if (nativeModule) {
-      console.log('[NativeAlarm] ✅ NativeAlarmModule is available');
-    } else {
-      console.warn(
-        '[NativeAlarm] ❌ NativeAlarmModule is NOT available. ' +
-          'NativeModules.NativeAlarmModule is undefined. ' +
-          'Did you rebuild the native app after adding the Kotlin module?',
-      );
-    }
-  } else {
-    console.log('[NativeAlarm] skipped: not Android');
-  }
-}
-
 export function isNativeAlarmSupported(): boolean {
   return Platform.OS === 'android' && !!nativeModule;
 }

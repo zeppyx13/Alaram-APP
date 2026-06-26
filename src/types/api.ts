@@ -99,6 +99,8 @@ export type AlarmLog = {
   triggeredAt: string;
   dismissedAt?: string | null;
   method: string;
+  xpEarned?: number | null;
+  wakeDurationSeconds?: number | null;
   alarm?: Pick<Alarm, 'id' | 'label' | 'time' | 'targetObject'>;
 };
 

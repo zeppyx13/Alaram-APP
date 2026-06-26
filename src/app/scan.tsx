@@ -25,7 +25,10 @@ import { useAuth } from '@/hooks/use-auth';
 import { useModel } from '@/hooks/use-model';
 import { stopNativeRinging } from '@/native/native-alarm';
 import { dismissAlarmLog, getCustomAlarmSounds, triggerAlarmLog } from '@/services/api';
+import type { WakeResult } from '@/types/gamification';
 import { normalizeDifficultyLevel, normalizeSoundKey } from '@/utils/alarm';
+import { difficultyLabel } from '@/utils/gamification';
+import { saveLatestWakeResult } from '@/utils/storage';
 import { toAbsoluteAudioUrl } from '@/utils/audio-url';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
 import {
@@ -83,6 +86,9 @@ export default function ScanScreen() {
   const nativeLogIdRef = useRef<number | null>(null);
   const lastDetectionAtRef = useRef(0);
   const modelRef = useRef<cocoSsd.ObjectDetection | null>(null);
+  // Approx ring-start so we can compute a fallback wake duration if the backend
+  // does not return one.
+  const ringStartRef = useRef(Date.now());
 
   const [status, setStatus] = useState('Memuat model deteksi...');
   const [matched, setMatched] = useState(false);
@@ -168,17 +174,53 @@ export default function ScanScreen() {
     stopNativeRinging();
 
     const logId = params.logId ? Number(params.logId) : nativeLogIdRef.current;
+    let gamification: WakeResult | null = null;
     if (logId) {
       try {
-        await dismissAlarmLog(logId, 'scan');
+        const dismissed = await dismissAlarmLog(logId, 'scan');
+        gamification = dismissed.gamification;
       } catch (err) {
         // User already succeeded — don't trap them on a network error.
         console.warn('dismissAlarmLog failed', err);
       }
     }
 
-    setTimeout(() => router.replace('/(tabs)/home'), 900);
-  }, [params.logId, stopAlarm]);
+    // Prefer the backend gamification result; otherwise build a minimal one so
+    // the Wake Result screen still has something to show.
+    const fallbackDuration = Math.max(0, Math.round((Date.now() - ringStartRef.current) / 1000));
+    const result: WakeResult = gamification ?? {
+      alarmId: params.alarmId ?? '',
+      alarmLabel: 'Alarm',
+      targetObject,
+      targetName,
+      difficultyLevel,
+      method: difficultyLevel > 1 ? 'scan_math' : 'scan',
+      wakeDurationSeconds: fallbackDuration,
+      xpEarned: 0,
+      totalXpAfter: 0,
+      levelBefore: 1,
+      levelAfter: 1,
+      levelUp: false,
+      currentStreak: 0,
+      bestStreak: 0,
+      completedAt: new Date().toISOString(),
+    };
+    // Route param difficulty is authoritative (it's the alarm's own difficulty),
+    // so override even when the backend omitted/defaulted it. Mode must not fall
+    // back to Normal for a Focus/Hardcore alarm.
+    result.difficultyLevel = difficultyLevel;
+    result.difficultyLabel = result.difficultyLabel || difficultyLabel(difficultyLevel);
+    // Fill missing context fields the backend may omit.
+    result.targetObject = result.targetObject || targetObject;
+    result.targetName = result.targetName || targetName;
+    // If backend gave no usable duration, use the locally measured one.
+    if (!result.wakeDurationSeconds || result.wakeDurationSeconds <= 0) {
+      result.wakeDurationSeconds = fallbackDuration;
+    }
+    await saveLatestWakeResult(result).catch(() => {});
+
+    setTimeout(() => router.replace('/wake-result'), 700);
+  }, [params.logId, params.alarmId, stopAlarm, targetObject, targetName, difficultyLevel]);
 
   // Object detected: L1 dismisses immediately; L2/3 start the math challenge
   // (alarm keeps ringing — do NOT stop sound or dismiss here).

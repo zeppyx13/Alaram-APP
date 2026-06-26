@@ -13,6 +13,17 @@ import type {
   SubscriptionStatus,
   User,
 } from '@/types/api';
+import type {
+  GamificationMe,
+  LeaderboardEntry,
+  LeaderboardType,
+  WakeResult,
+} from '@/types/gamification';
+import {
+  normalizeGamificationMe,
+  normalizeLeaderboardEntry,
+  normalizeWakeResult,
+} from '@/utils/gamification';
 import { mimeFromExtension } from '@/utils/audio-file-validation';
 import { getToken } from '@/utils/storage';
 
@@ -167,9 +178,6 @@ export async function getCustomAlarmSounds(): Promise<CustomAlarmSound[]> {
     name: safeDecode(s.name) ?? s.name,
     originalName: safeDecode(s.originalName),
   }));
-  if (__DEV__) {
-    console.log('[custom-sounds] normalized', { count: sounds.length });
-  }
   return sounds;
 }
 
@@ -228,10 +236,85 @@ export async function triggerAlarmLog(alarmId: number): Promise<AlarmLog> {
   return unwrap<AlarmLog>(res.data);
 }
 
+export type DismissResult = {
+  log: AlarmLog | null;
+  gamification: WakeResult | null;
+};
+
 export async function dismissAlarmLog(
   logId: number,
   method: 'scan' | 'skip' = 'scan',
-): Promise<AlarmLog> {
+): Promise<DismissResult> {
   const res = await api.patch(`/logs/${logId}/dismiss`, { method });
-  return unwrap<AlarmLog>(res.data);
+  const b = res.data as any;
+  // Find the gamification object across nesting variants.
+  const gamificationRaw =
+    b?.data?.gamification ??
+    b?.data?.data?.gamification ??
+    b?.gamification ??
+    b?.data?.result ??
+    null;
+  const logRaw = b?.data?.log ?? b?.data?.data?.log ?? b?.log ?? b?.data ?? b;
+  const gamification = normalizeWakeResult(gamificationRaw ?? logRaw);
+  return { log: (logRaw ?? null) as AlarmLog | null, gamification };
+}
+
+// --- Gamification ---
+// Response nests stats + levelProgress in a container ({ data: { stats, levelProgress } }).
+// Find that container, then merge both objects so the normalizer sees every field.
+function extractGamificationMe(body: unknown): Record<string, unknown> {
+  const b = body as any;
+  const containers = [b?.data?.data, b?.data, b];
+  for (const c of containers) {
+    if (c && typeof c === 'object' && (c.stats || c.gamification || c.levelProgress)) {
+      const stats = c.stats ?? c.gamification ?? {};
+      const levelProgress = c.levelProgress ?? {};
+      return { ...stats, ...levelProgress };
+    }
+  }
+  // Flat shape: stats fields sit directly on data / root.
+  const flat = [b?.data?.data, b?.data, b].find(
+    (c) => c && typeof c === 'object' && ('totalXp' in c || 'xp' in c || 'level' in c),
+  );
+  return (flat ?? b?.data ?? b ?? {}) as Record<string, unknown>;
+}
+
+export async function getMyGamificationStats(): Promise<GamificationMe> {
+  const res = await api.get('/gamification/me');
+  const raw = extractGamificationMe(res.data);
+  return normalizeGamificationMe(raw);
+}
+
+// Dig the entries array out of whatever the backend wraps it in. Current BE
+// returns { data: { type, items: [...] } }.
+function extractLeaderboard(body: unknown): unknown[] {
+  const b = body as any;
+  const candidates = [
+    b?.data?.items,
+    b?.data?.data?.items,
+    b?.data?.leaderboard,
+    b?.data?.data,
+    b?.items,
+    b?.leaderboard,
+    b?.entries,
+    b?.data,
+    b,
+  ];
+  for (const c of candidates) {
+    if (Array.isArray(c)) return c;
+  }
+  return [];
+}
+
+export async function getLeaderboard(
+  type: LeaderboardType = 'weekly_xp',
+  limit = 50,
+): Promise<LeaderboardEntry[]> {
+  const res = await api.get('/gamification/leaderboard', {
+    params: { type, limit },
+  });
+  // Pass the full envelope so the extractor can reach nested shapes.
+  const list = extractLeaderboard(res.data);
+  // Trust backend order (incl. fastest_wake ascending) — no FE re-sort.
+  return list.map((entry, i) => normalizeLeaderboardEntry(entry, i));
 }
