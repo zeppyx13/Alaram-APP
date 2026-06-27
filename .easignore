@@ -1,0 +1,12 @@
+node_modules
+.expo
+dist
+web-build
+npm-debug.*
+*.log
+
+android/.gradle
+android/app/build
+android/build
+android/.kotlin
+android/app/.cxx
