@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "SnapWake",
-    "slug": "SnapWake",
+    "slug": "snapwake",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/logo/icon-app.png",
@@ -18,7 +18,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.CAMERA"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#0D2B2B",
@@ -61,6 +62,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "30f2c0e4-f546-4852-a49d-b71410d895bc"
+      }
+    },
+    "owner": "zaymen"
   }
 }
