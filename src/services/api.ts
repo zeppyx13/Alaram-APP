@@ -90,6 +90,47 @@ export async function getMe(): Promise<User> {
   return unwrap<User>(res.data);
 }
 
+// --- Email verification (OTP) ---
+// Protected: user is taken from the JWT, so no email body is sent.
+export async function requestVerifyEmailOtp(): Promise<unknown> {
+  const res = await api.post('/auth/send-verification-otp', {});
+  return unwrap(res.data);
+}
+
+export async function resendVerifyEmailOtp(): Promise<unknown> {
+  const res = await api.post('/auth/resend-verification-otp', {});
+  return unwrap(res.data);
+}
+
+export async function confirmVerifyEmailOtp(payload: {
+  otp: string;
+}): Promise<unknown> {
+  const res = await api.post('/auth/verify-email', payload);
+  return unwrap(res.data);
+}
+
+// --- Forgot / reset password (OTP) ---
+// Public endpoints — no token required.
+export async function requestForgotPasswordOtp(email: string): Promise<unknown> {
+  const res = await api.post('/auth/forgot-password', { email });
+  return unwrap(res.data);
+}
+
+export async function resetPasswordWithOtp(payload: {
+  email: string;
+  otp: string;
+  newPassword: string;
+}): Promise<unknown> {
+  const res = await api.post('/auth/reset-password', payload);
+  return unwrap(res.data);
+}
+
+// Backend has no dedicated resend route for forgot-password — just request again.
+export async function resendForgotPasswordOtp(email: string): Promise<unknown> {
+  const res = await api.post('/auth/forgot-password', { email });
+  return unwrap(res.data);
+}
+
 // --- Alarms ---
 export async function getAlarms(): Promise<ApiAlarm[]> {
   const res = await api.get('/alarms');

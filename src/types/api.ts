@@ -24,10 +24,24 @@ export type User = {
   email: string;
   name?: string | null;
   isPro: boolean;
+  isEmailVerified?: boolean;
+  emailVerifiedAt?: string | null;
   proStartedAt?: string | null;
   proExpiresAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type OtpPurpose = 'verify_email' | 'forgot_password';
+
+export type VerifyEmailOtpPayload = {
+  otp: string;
+};
+
+export type ResetPasswordOtpPayload = {
+  email: string;
+  otp: string;
+  newPassword: string;
 };
 
 export type ProCheckoutResponse = {

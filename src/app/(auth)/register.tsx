@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppInput } from '@/components/ui/AppInput';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
+import { requestVerifyEmailOtp } from '@/services/api';
 import { getApiErrorMessage } from '@/utils/api-error';
 
 function goBack() {
@@ -42,9 +43,18 @@ export default function RegisterScreen() {
     }
     setError(null);
     setSubmitting(true);
+    const cleanEmail = email.trim();
     try {
-      await register(email.trim(), password, name.trim());
-      router.replace('/(tabs)/home');
+      // Save the token (verify-email is a protected route and needs it).
+      await register(cleanEmail, password, name.trim());
+      // Ensure an OTP is on its way even if register didn't auto-send one.
+      // Ignore failures (rate limit / already sent) — user can resend.
+      try {
+        await requestVerifyEmailOtp();
+      } catch {
+        // no-op: resend is available on the verify screen
+      }
+      router.replace('/(auth)/verify-email');
     } catch (err) {
       setError(getApiErrorMessage(err, 'Gagal membuat akun'));
     } finally {

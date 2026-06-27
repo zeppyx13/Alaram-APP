@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,11 +16,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppInput } from '@/components/ui/AppInput';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import { getApiErrorMessage } from '@/utils/api-error';
+import { requestVerifyEmailOtp } from '@/services/api';
+import { getApiErrorMessage, isEmailNotVerifiedError } from '@/utils/api-error';
 
 export default function LoginScreen() {
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState((params.email ?? '').trim());
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -33,10 +35,28 @@ export default function LoginScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
+      const user = await login(email.trim(), password);
+      // Backend returned a token for an unverified user: token is now stored,
+      // so the protected verify endpoint can be called. Send a fresh OTP and
+      // route to the verification screen.
+      if (user.isEmailVerified === false) {
+        try {
+          await requestVerifyEmailOtp();
+        } catch {
+          // no-op: resend is available on the verify screen
+        }
+        router.replace('/(auth)/verify-email');
+        return;
+      }
       router.replace('/(tabs)/home');
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Email atau password salah'));
+      // Login rejected without a token (EMAIL_NOT_VERIFIED). Can't call the
+      // protected verify endpoint, so just surface the message.
+      if (isEmailNotVerifiedError(err)) {
+        setError('Email belum diverifikasi. Silakan verifikasi OTP terlebih dahulu.');
+      } else {
+        setError(getApiErrorMessage(err, 'Email atau password salah'));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -84,6 +104,13 @@ export default function LoginScreen() {
               ) : (
                 <Text style={styles.buttonText}>Log In</Text>
               )}
+            </Pressable>
+
+            <Pressable
+              style={styles.forgot}
+              onPress={() => router.push('/(auth)/forgot-password')}
+              hitSlop={8}>
+              <Text style={styles.forgotText}>Forgot Password?</Text>
             </Pressable>
           </View>
 
@@ -156,6 +183,15 @@ const styles = StyleSheet.create({
     color: Colors.darkBrown,
     fontSize: 16,
     fontWeight: '700',
+  },
+  forgot: {
+    alignItems: 'center',
+    paddingVertical: Spacing.xs,
+  },
+  forgotText: {
+    color: Colors.textSubtle,
+    fontWeight: '600',
+    fontSize: 13,
   },
   footer: {
     flexDirection: 'row',

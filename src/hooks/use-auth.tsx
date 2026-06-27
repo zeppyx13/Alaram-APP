@@ -8,8 +8,8 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   authenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name?: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
+  register: (email: string, password: string, name?: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 };
@@ -57,6 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await saveToken(token);
     await saveUser(nextUser);
     setUser(nextUser);
+    return nextUser;
   }, []);
 
   const register = useCallback(async (email: string, password: string, name?: string) => {
@@ -64,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await saveToken(token);
     await saveUser(nextUser);
     setUser(nextUser);
+    return nextUser;
   }, []);
 
   const logout = useCallback(async () => {
