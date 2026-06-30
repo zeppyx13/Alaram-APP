@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -77,6 +79,7 @@ export default function IotDevicesScreen() {
   const [name, setName] = useState('');
   const [deviceKey, setDeviceKey] = useState('');
   const [nameError, setNameError] = useState<string | undefined>();
+  const [deviceKeyError, setDeviceKeyError] = useState<string | undefined>();
   const [editingId, setEditingId] = useState<string | number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -103,6 +106,7 @@ export default function IotDevicesScreen() {
     setName('');
     setDeviceKey('');
     setNameError(undefined);
+    setDeviceKeyError(undefined);
     setEditingId(null);
   }, []);
 
@@ -111,22 +115,35 @@ export default function IotDevicesScreen() {
     setName(device.name);
     setDeviceKey('');
     setNameError(undefined);
+    setDeviceKeyError(undefined);
   }, []);
 
   const handleSubmit = useCallback(async () => {
-    const trimmed = name.trim();
-    if (!trimmed) {
+    const trimmedName = name.trim();
+    const trimmedKey = deviceKey.trim();
+    const isEditing = editingId != null;
+
+    let invalid = false;
+    if (!trimmedName) {
       setNameError('Device name wajib diisi.');
-      return;
+      invalid = true;
     }
+    // Device key is required when adding a new device (edit only renames).
+    if (!isEditing && !trimmedKey) {
+      setDeviceKeyError('Device key is required');
+      invalid = true;
+    }
+    if (invalid) return;
+
     setSubmitting(true);
     try {
-      if (editingId != null) {
-        await updateDevice(editingId, { name: trimmed });
+      if (isEditing) {
+        await updateDevice(editingId, { name: trimmedName });
       } else {
         await createDevice({
-          name: trimmed,
-          deviceKey: deviceKey.trim() || undefined,
+          name: trimmedName,
+          deviceKey: trimmedKey,
+          isActive: true,
         });
       }
       resetForm();
@@ -187,13 +204,18 @@ export default function IotDevicesScreen() {
         }
       />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={Colors.primary} />
-        }>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        // Android ships edge-to-edge in SDK 56, which disables native adjustResize,
+        // so KAV must actively pad on Android too (not just iOS).
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={Colors.primary} />
+          }>
         <View style={styles.toggleRow}>
           <View style={styles.toggleBody}>
             <Text style={styles.toggleTitle}>Ring physical device with alarm</Text>
@@ -328,10 +350,14 @@ export default function IotDevicesScreen() {
           />
           {editingId == null ? (
             <AppInput
-              label="Device key (optional)"
+              label="Device Key"
               value={deviceKey}
-              onChangeText={setDeviceKey}
-              placeholder="snapwake-test-001"
+              onChangeText={(t) => {
+                setDeviceKey(t);
+                if (deviceKeyError) setDeviceKeyError(undefined);
+              }}
+              placeholder="Key behind the product"
+              error={deviceKeyError}
             />
           ) : null}
           <View style={styles.formActions}>
@@ -345,7 +371,8 @@ export default function IotDevicesScreen() {
             ) : null}
           </View>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -377,13 +404,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
+  flex: {
+    flex: 1,
+  },
   back: {
     color: Colors.primary,
     fontSize: 16,
   },
   content: {
     paddingHorizontal: Spacing.xl,
-    paddingBottom: Spacing.xxxl,
+    // Large bottom pad so the Add Device form + submit button clear the Android
+    // keyboard and stay scrollable into view while typing.
+    paddingBottom: 180,
     gap: Spacing.xl,
   },
   center: {

@@ -25,7 +25,8 @@ export type IotDeviceEvent = {
 
 export type CreateIotDevicePayload = {
   name: string;
-  deviceKey?: string;
+  deviceKey: string;
+  isActive?: boolean;
 };
 
 export type UpdateIotDevicePayload = {
