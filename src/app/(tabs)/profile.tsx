@@ -158,6 +158,19 @@ export default function ProfileScreen() {
         ) : null}
 
         {authenticated ? (
+          <Pressable style={styles.entryCard} onPress={() => router.push('/iot-devices')}>
+            <View style={styles.entryIcon}>
+              <Ionicons name="hardware-chip-outline" size={22} color={Colors.primarySoft} />
+            </View>
+            <View style={styles.entryBody}>
+              <Text style={styles.entryTitle}>Physical Alarm Device</Text>
+              <Text style={styles.entrySubtitle}>Connect ESP32 alarm clock</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.textSubtle} />
+          </Pressable>
+        ) : null}
+
+        {authenticated ? (
           <Pressable style={styles.button} onPress={handleLogout}>
             <Text style={styles.logoutText}>Logout</Text>
           </Pressable>
@@ -362,6 +375,37 @@ const styles = StyleSheet.create({
     color: Colors.accent,
     fontSize: 13,
     lineHeight: 18,
+  },
+  entryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.lg,
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
+  },
+  entryIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surfaceSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  entryBody: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  entryTitle: {
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  entrySubtitle: {
+    color: Colors.textSubtle,
+    fontSize: 13,
   },
   button: {
     backgroundColor: Colors.surface,

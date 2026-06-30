@@ -30,6 +30,7 @@ export default function RootLayout() {
           <Stack.Screen name="edit-alarm/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="upgrade-plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="scan" />
+          <Stack.Screen name="iot-devices" />
           <Stack.Screen name="wake-result" options={{ gestureEnabled: false }} />
           <Stack.Screen name="leaderboard" />
         </Stack>

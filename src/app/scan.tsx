@@ -28,6 +28,7 @@ import { dismissAlarmLog, getCustomAlarmSounds, triggerAlarmLog } from '@/servic
 import type { WakeResult } from '@/types/gamification';
 import { normalizeDifficultyLevel, normalizeSoundKey } from '@/utils/alarm';
 import { difficultyLabel } from '@/utils/gamification';
+import { notifyIotAlarmDismissed, notifyIotAlarmRingingOnce } from '@/utils/iot-alarm-events';
 import { saveLatestWakeResult } from '@/utils/storage';
 import { toAbsoluteAudioUrl } from '@/utils/audio-url';
 import { DETECTION_THRESHOLD, getBestPrediction, isTargetDetected } from '@/utils/detection';
@@ -150,6 +151,13 @@ export default function ScanScreen() {
       .catch((err) => console.warn('native triggerAlarmLog failed', err));
   }, [isNativeAlarm, params.logId, params.alarmId]);
 
+  // Ring the physical IoT device once this scan/ringing session starts. The helper
+  // dedupes per alarm and is a no-op unless the user enabled an IoT device.
+  useEffect(() => {
+    if (!params.alarmId) return;
+    notifyIotAlarmRingingOnce(params.alarmId).catch(() => {});
+  }, [params.alarmId]);
+
   // Mount/unmount guards so detection loops never outlive the screen.
   useEffect(() => {
     isMountedRef.current = true;
@@ -172,6 +180,10 @@ export default function ScanScreen() {
     
     // Crucial: Stop the native ringing ONLY when the alarm is successfully dismissed.
     stopNativeRinging();
+
+    // Tell the backend to stop the physical IoT device too. Fire-and-forget — the
+    // wake result must show even if this fails.
+    if (params.alarmId) notifyIotAlarmDismissed(params.alarmId).catch(() => {});
 
     const logId = params.logId ? Number(params.logId) : nativeLogIdRef.current;
     let gamification: WakeResult | null = null;

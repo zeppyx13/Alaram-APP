@@ -19,6 +19,14 @@ import type {
   LeaderboardType,
   WakeResult,
 } from '@/types/gamification';
+import type {
+  CreateIotDevicePayload,
+  IotAlarmDismissedPayload,
+  IotAlarmRingingPayload,
+  IotDevice,
+  IotDeviceEvent,
+  UpdateIotDevicePayload,
+} from '@/types/iot';
 import {
   normalizeGamificationMe,
   normalizeLeaderboardEntry,
@@ -54,6 +62,16 @@ function unwrap<T>(body: unknown): T {
     return (body as { data: T }).data;
   }
   return body as T;
+}
+
+// Some list endpoints nest the array under `.items`. Keep callers safe with an
+// always-array result.
+function asArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === 'object' && Array.isArray((value as any).items)) {
+    return (value as any).items as T[];
+  }
+  return [];
 }
 
 // --- Health ---
@@ -358,4 +376,70 @@ export async function getLeaderboard(
   const list = extractLeaderboard(res.data);
   // Trust backend order (incl. fastest_wake ascending) — no FE re-sort.
   return list.map((entry, i) => normalizeLeaderboardEntry(entry, i));
+}
+
+// --- IoT physical alarm devices ---
+// Routes mirror the backend exactly under /iot (axios baseURL already ends /api).
+export async function getIotDevices(): Promise<IotDevice[]> {
+  const res = await api.get('/iot/devices');
+  return asArray<IotDevice>(unwrap(res.data));
+}
+
+export async function createIotDevice(
+  payload: CreateIotDevicePayload,
+): Promise<IotDevice> {
+  const res = await api.post('/iot/devices', payload);
+  return unwrap<IotDevice>(res.data);
+}
+
+export async function updateIotDevice(
+  id: string | number,
+  payload: UpdateIotDevicePayload,
+): Promise<IotDevice> {
+  const res = await api.patch(`/iot/devices/${id}`, payload);
+  return unwrap<IotDevice>(res.data);
+}
+
+export async function deleteIotDevice(id: string | number): Promise<unknown> {
+  const res = await api.delete(`/iot/devices/${id}`);
+  return unwrap(res.data);
+}
+
+// --- IoT device commands ---
+export async function pingIotDevice(id: string | number): Promise<unknown> {
+  const res = await api.post(`/iot/devices/${id}/ping`);
+  return unwrap(res.data);
+}
+
+export async function testRingIotDevice(id: string | number): Promise<unknown> {
+  const res = await api.post(`/iot/devices/${id}/test-ring`);
+  return unwrap(res.data);
+}
+
+export async function stopIotDevice(id: string | number): Promise<unknown> {
+  const res = await api.post(`/iot/devices/${id}/stop`);
+  return unwrap(res.data);
+}
+
+// --- IoT alarm events (FE only hits backend; backend publishes MQTT) ---
+export async function sendIotAlarmRinging(
+  payload: IotAlarmRingingPayload,
+): Promise<unknown> {
+  const res = await api.post('/iot/alarm-events/ringing', payload);
+  return unwrap(res.data);
+}
+
+export async function sendIotAlarmDismissed(
+  payload: IotAlarmDismissedPayload,
+): Promise<unknown> {
+  const res = await api.post('/iot/alarm-events/dismissed', payload);
+  return unwrap(res.data);
+}
+
+export async function getIotEvents(params?: {
+  deviceId?: string | number;
+  limit?: number;
+}): Promise<IotDeviceEvent[]> {
+  const res = await api.get('/iot/events', { params });
+  return asArray<IotDeviceEvent>(unwrap(res.data));
 }
