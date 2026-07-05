@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
+  type ListRenderItemInfo,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -16,11 +16,19 @@ type TimePickerProps = {
   value: string; // HH:MM
   onChange: (time: string) => void;
   error?: string;
+  // Fired when the user drags a wheel, so callers can turn off "use current time".
+  onUserScroll?: () => void;
 };
 
 const ITEM_HEIGHT = 56;
 const VISIBLE = 5; // odd: 2 dimmed above + center + 2 dimmed below
 const PAD = Math.floor(VISIBLE / 2);
+
+// Repeat the base list many times so the wheel feels endless; FlatList virtualizes
+// the copies so only visible rows render. We start near the middle and recenter
+// silently before the user can reach an edge.
+const LOOP = 400;
+const MIDDLE_BLOCK = Math.floor(LOOP / 2);
 
 function parse(value: string): { h: number; m: number } {
   const match = /^(\d{1,2}):(\d{1,2})$/.exec(value);
@@ -34,34 +42,53 @@ function clamp(n: number, max: number): number {
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+const AnimatedFlatList = Animated.FlatList as unknown as typeof Animated.FlatList<number>;
 
 type WheelProps = {
   data: number[];
   selected: number;
   onSelect: (n: number) => void;
+  onUserScroll?: () => void;
 };
 
-function Wheel({ data, selected, onSelect }: WheelProps) {
-  const scrollY = useRef(new Animated.Value(selected * ITEM_HEIGHT)).current;
-  const ref = useRef<ScrollView>(null);
+function Wheel({ data, selected, onSelect, onUserScroll }: WheelProps) {
+  const base = data.length;
+  const looped = useMemo(
+    () => Array.from({ length: base * LOOP }, (_, i) => data[i % base]),
+    [data, base],
+  );
+
+  const initialIndex = MIDDLE_BLOCK * base + selected;
+  const scrollY = useRef(new Animated.Value(initialIndex * ITEM_HEIGHT)).current;
+  const ref = useRef<Animated.FlatList<number>>(null);
   const draggingRef = useRef(false);
-  const offsetRef = useRef(selected * ITEM_HEIGHT);
+  const offsetRef = useRef(initialIndex * ITEM_HEIGHT);
+  const selectedRef = useRef(selected);
+  const mountedRef = useRef(false);
   const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  selectedRef.current = selected;
 
-  // Sync external value changes (e.g. edit screen) only when the user isn't scrolling.
+  // Sync external value changes (edit screen, current-time toggle) to the wheel,
+  // landing on the copy nearest the current offset so it never jumps far.
   useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
     if (draggingRef.current) return;
-    const id = setTimeout(() => {
-      ref.current?.scrollTo({ y: selected * ITEM_HEIGHT, animated: false });
-    }, 0);
-    return () => clearTimeout(id);
-  }, [selected]);
-
-  const commit = () => {
-    draggingRef.current = false;
-    const index = clamp(Math.round(offsetRef.current / ITEM_HEIGHT), data.length - 1);
-    if (data[index] !== selected) onSelect(data[index]);
-  };
+    const current = Math.round(offsetRef.current / ITEM_HEIGHT);
+    const targetIndex = selected + base * Math.round((current - selected) / base);
+    const targetOffset = targetIndex * ITEM_HEIGHT;
+    if (Math.abs(targetOffset - offsetRef.current) > 1) {
+      offsetRef.current = targetOffset;
+      const id = setTimeout(() => {
+        ref.current?.scrollToOffset({ offset: targetOffset, animated: true });
+      }, 0);
+      return () => clearTimeout(id);
+    }
+  }, [selected, base]);
 
   const clearFallback = () => {
     if (fallbackTimer.current) {
@@ -70,18 +97,63 @@ function Wheel({ data, selected, onSelect }: WheelProps) {
     }
   };
 
+  const settle = () => {
+    draggingRef.current = false;
+    const rawIndex = Math.round(offsetRef.current / ITEM_HEIGHT);
+    const value = data[mod(rawIndex, base)];
+    if (value !== selectedRef.current) onSelect(value);
+    // Recenter silently if we drifted near either edge of the repeated list.
+    if (rawIndex < base * 2 || rawIndex > base * (LOOP - 2)) {
+      const recentered = MIDDLE_BLOCK * base + mod(rawIndex, base);
+      offsetRef.current = recentered * ITEM_HEIGHT;
+      ref.current?.scrollToOffset({ offset: recentered * ITEM_HEIGHT, animated: false });
+    }
+  };
+
+  const renderItem = ({ index }: ListRenderItemInfo<number>) => {
+    const inputRange = [
+      (index - 2) * ITEM_HEIGHT,
+      (index - 1) * ITEM_HEIGHT,
+      index * ITEM_HEIGHT,
+      (index + 1) * ITEM_HEIGHT,
+      (index + 2) * ITEM_HEIGHT,
+    ];
+    const opacity = scrollY.interpolate({
+      inputRange,
+      outputRange: [0.2, 0.45, 1, 0.45, 0.2],
+      extrapolate: 'clamp',
+    });
+    const scale = scrollY.interpolate({
+      inputRange,
+      outputRange: [0.7, 0.85, 1, 0.85, 0.7],
+      extrapolate: 'clamp',
+    });
+    return (
+      <Animated.View style={[styles.item, { opacity, transform: [{ scale }] }]}>
+        <Text style={styles.itemText}>{pad2(data[mod(index, base)])}</Text>
+      </Animated.View>
+    );
+  };
+
   return (
     <View style={styles.wheel}>
-      <Animated.ScrollView
+      <AnimatedFlatList
         ref={ref}
+        data={looped}
+        keyExtractor={(_, index) => String(index)}
+        getItemLayout={(_, index) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index })}
+        initialScrollIndex={initialIndex}
+        renderItem={renderItem}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         bounces={false}
         scrollEventThrottle={16}
         snapToInterval={ITEM_HEIGHT}
         decelerationRate="fast"
-        contentOffset={{ x: 0, y: selected * ITEM_HEIGHT }}
-        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT * PAD }}
+        windowSize={5}
+        maxToRenderPerBatch={VISIBLE + 2}
+        initialNumToRender={VISIBLE + 2}
+        contentContainerStyle={styles.listContent}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
           useNativeDriver: true,
           listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -91,50 +163,25 @@ function Wheel({ data, selected, onSelect }: WheelProps) {
         onScrollBeginDrag={() => {
           draggingRef.current = true;
           clearFallback();
+          onUserScroll?.();
         }}
         // No-momentum release: commit shortly after the drag ends.
         onScrollEndDrag={() => {
           clearFallback();
-          fallbackTimer.current = setTimeout(commit, 80);
+          fallbackTimer.current = setTimeout(settle, 80);
         }}
         // Fling: momentum owns the commit; cancel the drag fallback.
         onMomentumScrollBegin={clearFallback}
         onMomentumScrollEnd={() => {
           clearFallback();
-          commit();
-        }}>
-        {data.map((item, index) => {
-          const inputRange = [
-            (index - 2) * ITEM_HEIGHT,
-            (index - 1) * ITEM_HEIGHT,
-            index * ITEM_HEIGHT,
-            (index + 1) * ITEM_HEIGHT,
-            (index + 2) * ITEM_HEIGHT,
-          ];
-          const opacity = scrollY.interpolate({
-            inputRange,
-            outputRange: [0.2, 0.45, 1, 0.45, 0.2],
-            extrapolate: 'clamp',
-          });
-          const scale = scrollY.interpolate({
-            inputRange,
-            outputRange: [0.7, 0.85, 1, 0.85, 0.7],
-            extrapolate: 'clamp',
-          });
-          return (
-            <Animated.View
-              key={item}
-              style={[styles.item, { opacity, transform: [{ scale }] }]}>
-              <Text style={styles.itemText}>{pad2(item)}</Text>
-            </Animated.View>
-          );
-        })}
-      </Animated.ScrollView>
+          settle();
+        }}
+      />
     </View>
   );
 }
 
-export function TimePicker({ label, value, onChange, error }: TimePickerProps) {
+export function TimePicker({ label, value, onChange, error, onUserScroll }: TimePickerProps) {
   const { h, m } = parse(value);
   const hours = useMemo(() => Array.from({ length: 24 }, (_, i) => i), []);
   const minutes = useMemo(() => Array.from({ length: 60 }, (_, i) => i), []);
@@ -148,9 +195,19 @@ export function TimePicker({ label, value, onChange, error }: TimePickerProps) {
         <View style={styles.centerBand} pointerEvents="none" />
 
         <View style={styles.columns}>
-          <Wheel data={hours} selected={h} onSelect={(nh) => onChange(`${pad2(nh)}:${pad2(m)}`)} />
+          <Wheel
+            data={hours}
+            selected={h}
+            onSelect={(nh) => onChange(`${pad2(nh)}:${pad2(m)}`)}
+            onUserScroll={onUserScroll}
+          />
           <Text style={styles.separator}>:</Text>
-          <Wheel data={minutes} selected={m} onSelect={(nm) => onChange(`${pad2(h)}:${pad2(nm)}`)} />
+          <Wheel
+            data={minutes}
+            selected={m}
+            onSelect={(nm) => onChange(`${pad2(h)}:${pad2(nm)}`)}
+            onUserScroll={onUserScroll}
+          />
         </View>
       </View>
 
@@ -198,6 +255,9 @@ const styles = StyleSheet.create({
   wheel: {
     width: 88,
     height: ITEM_HEIGHT * VISIBLE,
+  },
+  listContent: {
+    paddingVertical: ITEM_HEIGHT * PAD,
   },
   item: {
     height: ITEM_HEIGHT,

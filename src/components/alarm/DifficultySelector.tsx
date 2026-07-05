@@ -9,49 +9,47 @@ type Option = {
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
-  proOnly: boolean;
 };
 
+// All difficulties are free to select. Pro only affects Skip / Emergency Dismiss.
 const OPTIONS: Option[] = [
-  { level: 1, title: 'Normal', subtitle: 'Scan objek saja', icon: 'radio-button-on', proOnly: false },
-  { level: 2, title: 'Focus', subtitle: 'Scan objek + 1 soal matematika', icon: 'bulb-outline', proOnly: false },
-  { level: 3, title: 'Hardcore', subtitle: 'Scan objek + 3 soal sulit', icon: 'flame-outline', proOnly: true },
+  { level: 1, title: 'Normal', subtitle: 'Scan objek saja', icon: 'radio-button-on' },
+  { level: 2, title: 'Focus', subtitle: 'Scan objek + 1 soal matematika', icon: 'bulb-outline' },
+  { level: 3, title: 'Hardcore', subtitle: 'Scan objek + 3 soal sulit', icon: 'flame-outline' },
+  {
+    level: 4,
+    title: 'Impossible Nightmare',
+    subtitle: 'Scan objek + 6 soal. Untuk para legend 😈',
+    icon: 'skull-outline',
+  },
 ];
 
 type Props = {
   value: DifficultyLevel;
-  isPro: boolean;
   onChange: (level: DifficultyLevel) => void;
-  onProLocked: () => void;
 };
 
-export function DifficultySelector({ value, isPro, onChange, onProLocked }: Props) {
+export function DifficultySelector({ value, onChange }: Props) {
   return (
     <View style={styles.list}>
       {OPTIONS.map((opt) => {
         const selected = value === opt.level;
-        const locked = opt.proOnly && !isPro;
         return (
           <Pressable
             key={opt.level}
-            onPress={() => (locked ? onProLocked() : onChange(opt.level))}
+            onPress={() => onChange(opt.level)}
             style={[styles.row, selected && styles.rowSelected]}>
             <Ionicons name={opt.icon} size={22} color={selected ? Colors.primary : Colors.textMuted} />
             <View style={styles.body}>
               <View style={styles.titleRow}>
                 <Text style={[styles.title, selected && styles.titleSelected]}>{opt.title}</Text>
-                {opt.proOnly ? (
-                  <View style={styles.proBadge}>
-                    <Text style={styles.proBadgeText}>PRO</Text>
-                  </View>
-                ) : null}
               </View>
               <Text style={styles.subtitle}>{opt.subtitle}</Text>
             </View>
             <Ionicons
-              name={selected ? 'checkmark-circle' : locked ? 'lock-closed' : 'ellipse-outline'}
+              name={selected ? 'checkmark-circle' : 'ellipse-outline'}
               size={20}
-              color={selected ? Colors.primary : locked ? Colors.textSubtle : Colors.border}
+              color={selected ? Colors.primary : Colors.border}
             />
           </Pressable>
         );
@@ -98,17 +96,5 @@ const styles = StyleSheet.create({
   subtitle: {
     color: Colors.textSubtle,
     fontSize: 12,
-  },
-  proBadge: {
-    backgroundColor: Colors.primary,
-    borderRadius: Radius.sm,
-    paddingHorizontal: Spacing.xs,
-    paddingVertical: 1,
-  },
-  proBadgeText: {
-    color: Colors.darkBrown,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.5,
   },
 });

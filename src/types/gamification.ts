@@ -47,7 +47,7 @@ export type WakeResult = {
   alarmLabel: string;
   targetObject?: string | null;
   targetName?: string | null;
-  difficultyLevel: 1 | 2 | 3;
+  difficultyLevel: 1 | 2 | 3 | 4;
   difficultyLabel?: string | null;
   method: string;
   wakeDurationSeconds: number;

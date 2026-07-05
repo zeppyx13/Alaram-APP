@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { WAKE_TOKEN_SKIP_COST, difficultyDisplayLabel } from '@/constants/difficulty';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { DifficultyLevel } from '@/types/alarm';
 import type { MathQuestion } from '@/utils/math-challenge';
@@ -10,7 +11,8 @@ type Props = {
   difficultyLevel: DifficultyLevel;
   questions: MathQuestion[];
   currentIndex: number;
-  canSkip: boolean;
+  isPro: boolean;
+  skipping?: boolean;
   onCorrectAnswer: () => void;
   onSkipQuestion: () => void;
 };
@@ -19,7 +21,8 @@ export function MathChallengeCard({
   difficultyLevel,
   questions,
   currentIndex,
-  canSkip,
+  isPro,
+  skipping,
   onCorrectAnswer,
   onSkipQuestion,
 }: Props) {
@@ -28,7 +31,8 @@ export function MathChallengeCard({
 
   const question = questions[currentIndex];
   const total = questions.length;
-  const levelLabel = difficultyLevel === 3 ? 'Hardcore' : 'Focus';
+  const levelLabel = difficultyDisplayLabel(difficultyLevel);
+  const skipLabel = isPro ? 'Skip • Pro' : `Skip • ${WAKE_TOKEN_SKIP_COST} Wake Tokens`;
 
   if (!question) return null;
 
@@ -92,11 +96,14 @@ export function MathChallengeCard({
 
       <AppButton title="Jawab" onPress={submit} />
 
-      {canSkip ? (
-        <View style={styles.skip}>
-          <AppButton title="Skip Soal (Pro)" variant="secondary" onPress={skip} />
-        </View>
-      ) : null}
+      <View style={styles.skip}>
+        <AppButton
+          title={skipping ? 'Memproses...' : skipLabel}
+          variant="secondary"
+          onPress={skip}
+          disabled={skipping}
+        />
+      </View>
     </View>
   );
 }

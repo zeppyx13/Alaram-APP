@@ -71,12 +71,13 @@ export default function WakeResultScreen() {
   }
 
   const levelTitle = getLevelTitle(result.levelAfter);
+  const isEmergency = result.method === 'emergency_dismiss';
 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.content}>
         <View>
-          <Text style={styles.kicker}>Wake Complete 🎉</Text>
+          <Text style={styles.kicker}>{isEmergency ? 'Emergency Dismiss ⚠️' : 'Wake Complete 🎉'}</Text>
 
           {result.levelUp ? (
             <View style={styles.levelUpBanner}>
@@ -117,6 +118,9 @@ export default function WakeResultScreen() {
               label="Mode"
               value={result.difficultyLabel || difficultyLabel(result.difficultyLevel)}
             />
+            {isEmergency ? (
+              <StatRow icon="warning-outline" label="Method" value="Emergency Dismiss" />
+            ) : null}
           </View>
         </View>
 

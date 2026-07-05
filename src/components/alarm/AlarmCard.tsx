@@ -18,6 +18,7 @@ type AlarmCardProps = {
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function getDifficultyMeta(level: number): { label: string; icon: keyof typeof Ionicons.glyphMap } {
+  if (level >= 4) return { label: 'Impossible Nightmare', icon: 'skull-outline' };
   if (level === 3) return { label: 'Hardcore', icon: 'flame-outline' };
   if (level === 2) return { label: 'Focus', icon: 'bulb-outline' };
   return { label: 'Normal', icon: 'radio-button-on' };

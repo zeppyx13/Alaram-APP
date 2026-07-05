@@ -7,11 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useGamification } from '@/hooks/use-gamification';
+import { useWakeTokens } from '@/hooks/use-wake-tokens';
 import { formatDuration, formatXp, getLevelTitle, normalizeProgress } from '@/utils/gamification';
 
 export default function ProfileScreen() {
   const { user, authenticated, logout, refreshUser } = useAuth();
   const { stats, refreshing, refetch } = useGamification();
+  const { balance, refreshWallet } = useWakeTokens();
   const isPro = Boolean(user?.isPro);
 
   // Refresh user + gamification when the tab gains focus.
@@ -20,8 +22,9 @@ export default function ProfileScreen() {
       if (authenticated) {
         refreshUser().catch(() => {});
         refetch();
+        refreshWallet().catch(() => {});
       }
-    }, [authenticated, refreshUser, refetch]),
+    }, [authenticated, refreshUser, refetch, refreshWallet]),
   );
 
   const level = stats?.level ?? 1;
@@ -140,6 +143,26 @@ export default function ProfileScreen() {
               <Text style={styles.leagueButtonText}>Wake League</Text>
             </Pressable>
           </View>
+        ) : null}
+
+        {authenticated ? (
+          <Pressable style={styles.wakeCard} onPress={() => router.push('/wake-tokens')}>
+            <View style={styles.wakeIcon}>
+              <Ionicons name="flash" size={22} color={Colors.primarySoft} />
+            </View>
+            <View style={styles.wakeBody}>
+              <Text style={styles.wakeTitle}>Wake Tokens</Text>
+              <Text style={styles.wakeBalance}>Balance: {balance}</Text>
+              {isPro ? (
+                <Text style={styles.wakeSub}>
+                  Unlimited skips & emergency dismiss included with Pro
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.wakeBuy}>
+              <Text style={styles.wakeBuyText}>Buy</Text>
+            </View>
+          </Pressable>
         ) : null}
 
         {authenticated && !isPro ? (
@@ -343,6 +366,54 @@ const styles = StyleSheet.create({
     color: Colors.textSubtle,
     fontSize: 12,
     marginTop: Spacing.xs,
+  },
+  wakeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.lg,
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
+  },
+  wakeIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surfaceSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wakeBody: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  wakeTitle: {
+    color: Colors.primarySoft,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  wakeBalance: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  wakeSub: {
+    color: Colors.accent,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  wakeBuy: {
+    backgroundColor: Colors.primary,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  wakeBuyText: {
+    color: Colors.darkBrown,
+    fontSize: 13,
+    fontWeight: '800',
   },
   upgradeCard: {
     flexDirection: 'row',

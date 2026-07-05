@@ -18,6 +18,14 @@ function formatDateTime(value?: string | null): string {
   return date.toLocaleString();
 }
 
+function methodLabel(method: string): string {
+  if (method === 'emergency_dismiss') return 'Emergency';
+  if (method === 'scan_math') return 'Scan + Math';
+  if (method === 'skip') return 'Skip';
+  if (method === 'scan') return 'Scan';
+  return method;
+}
+
 function LogCard({ log }: { log: AlarmLog }) {
   const dismissed = !!log.dismissedAt;
   const hasXp = typeof log.xpEarned === 'number' && log.xpEarned > 0;
@@ -31,7 +39,7 @@ function LogCard({ log }: { log: AlarmLog }) {
       <View style={styles.cardHead}>
         <Text style={styles.cardTitle}>{log.alarm?.label ?? `Alarm #${log.alarmId}`}</Text>
         <View style={[styles.badge, dismissed ? styles.badgeOk : styles.badgePending]}>
-          <Text style={styles.badgeText}>{dismissed ? log.method : 'pending'}</Text>
+          <Text style={styles.badgeText}>{dismissed ? methodLabel(log.method) : 'pending'}</Text>
         </View>
       </View>
       {log.alarm?.time ? <Text style={styles.cardTime}>{log.alarm.time}</Text> : null}

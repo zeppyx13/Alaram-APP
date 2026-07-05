@@ -124,7 +124,7 @@ export function normalizeWakeResult(raw: unknown): WakeResult | null {
     alarmLabel: (r.alarmLabel as string) || 'Alarm',
     targetObject: (r.targetObject as string) ?? null,
     targetName: (r.targetName as string) ?? null,
-    difficultyLevel: (diff === 2 || diff === 3 ? diff : 1) as 1 | 2 | 3,
+    difficultyLevel: (diff === 2 || diff === 3 || diff === 4 ? diff : 1) as 1 | 2 | 3 | 4,
     difficultyLabel: (r.difficultyLabel as string) ?? null,
     method: (r.method as string) || 'scan',
     wakeDurationSeconds: num(r.wakeDurationSeconds),
@@ -140,7 +140,8 @@ export function normalizeWakeResult(raw: unknown): WakeResult | null {
 }
 
 export function difficultyLabel(level: number): string {
-  if (level >= 3) return 'Hardcore';
+  if (level >= 4) return 'Impossible Nightmare';
+  if (level === 3) return 'Hardcore';
   if (level === 2) return 'Focus';
   return 'Normal';
 }

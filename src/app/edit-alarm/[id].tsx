@@ -126,6 +126,7 @@ export default function EditAlarmScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <AlarmForm
+              mode="edit"
               initialValues={initialValues ?? undefined}
               submitLabel="Simpan Perubahan"
               onSubmit={handleSubmit}

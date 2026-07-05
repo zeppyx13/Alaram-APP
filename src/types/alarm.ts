@@ -1,6 +1,6 @@
 export type RepeatDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
-export type DifficultyLevel = 1 | 2 | 3;
+export type DifficultyLevel = 1 | 2 | 3 | 4;
 
 export type AlarmSoundKey = 'default' | 'classic' | 'digital' | 'morning' | 'emergency';
 

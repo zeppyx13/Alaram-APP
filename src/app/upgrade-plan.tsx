@@ -14,18 +14,18 @@ import { getApiErrorMessage } from '@/utils/api-error';
 
 const FREE_FEATURES = [
   'Unlimited alarm',
-  'Random scan target',
-  'Difficulty Normal & Focus',
-  'Object detection',
+  'Semua difficulty (sampai Impossible)',
+  'Physical Alarm (IoT)',
+  'Skip & Emergency Dismiss (Wake Tokens)',
   'Alarm history',
 ];
 
 const PRO_FEATURES = [
   'Semua fitur Free',
   'Custom scan target pool',
-  'Hardcore difficulty (3 soal)',
-  'Skip soal matematika',
-  'Badge Pro di profil',
+  'Custom alarm sound',
+  'Unlimited Skip Question',
+  'Unlimited Emergency Dismiss',
 ];
 
 function goBack() {

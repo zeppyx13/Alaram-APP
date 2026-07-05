@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -26,23 +25,40 @@ type AlarmFormProps = {
   submitLabel: string;
   onSubmit: (values: AlarmFormValues) => void;
   submitting?: boolean;
+  mode?: 'create' | 'edit';
 };
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+function currentTimeString(): string {
+  const now = new Date();
+  return `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+}
 
 type FormErrors = {
   label?: string;
   time?: string;
 };
 
-export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: AlarmFormProps) {
+export function AlarmForm({
+  initialValues,
+  submitLabel,
+  onSubmit,
+  submitting,
+  mode = 'create',
+}: AlarmFormProps) {
   const { user } = useAuth();
   const isPro = Boolean(user?.isPro);
-  const { alert, confirm } = useDialog();
+  const { alert } = useDialog();
   const { objects, loading: objectsLoading, error: objectsError, refetch } = useScanObjects();
 
+  const isCreate = mode === 'create';
   const [label, setLabel] = useState(initialValues?.label ?? '');
-  const [time, setTime] = useState(initialValues?.time ?? '');
+  // Create defaults to the device's current time; edit keeps the saved time.
+  const [time, setTime] = useState(initialValues?.time ?? (isCreate ? currentTimeString() : ''));
+  const [useCurrentTime, setUseCurrentTime] = useState(isCreate);
   const [repeatDays, setRepeatDays] = useState<RepeatDay[]>(initialValues?.repeatDays ?? []);
   const [isActive, setIsActive] = useState(initialValues?.isActive ?? true);
   const [targetObjects, setTargetObjects] = useState<string[]>(initialValues?.targetObjects ?? []);
@@ -117,13 +133,14 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
     setSelectorVisible(true);
   };
 
-  const handleDifficultyLocked = async () => {
-    const ok = await confirm({
-      title: 'Hardcore khusus Pro',
-      message: 'Upgrade ke Pro untuk membuka Level 3 dan fitur skip soal.',
-      confirmText: 'Upgrade',
-    });
-    if (ok) router.push('/upgrade-plan');
+  const handleToggleCurrentTime = (val: boolean) => {
+    setUseCurrentTime(val);
+    if (val) setTime(currentTimeString());
+  };
+
+  // Manual scroll means the user picked a custom time.
+  const handleUserScroll = () => {
+    if (useCurrentTime) setUseCurrentTime(false);
   };
 
   const handleSubmit = () => {
@@ -148,7 +165,34 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
   return (
     <View style={styles.form}>
 
-      <TimePicker label="Waktu" value={time} onChange={setTime} error={errors.time} />
+      <TimePicker
+        label="Waktu"
+        value={time}
+        onChange={setTime}
+        error={errors.time}
+        onUserScroll={handleUserScroll}
+      />
+
+      <View style={styles.switchRow}>
+        <View style={styles.switchLabelRow}>
+          <Text style={styles.sectionLabel}>Gunakan jam saat ini</Text>
+          {useCurrentTime ? (
+            <Pressable
+              onPress={() => setTime(currentTimeString())}
+              hitSlop={8}
+              android_ripple={{ color: Colors.surfaceSoft, borderless: true }}>
+              <Ionicons name="refresh" size={18} color={Colors.accent} />
+            </Pressable>
+          ) : null}
+        </View>
+        <Switch
+          value={useCurrentTime}
+          onValueChange={handleToggleCurrentTime}
+          trackColor={{ false: Colors.surfaceSoft, true: Colors.accent }}
+          thumbColor={useCurrentTime ? Colors.primarySoft : Colors.textSubtle}
+          ios_backgroundColor={Colors.surfaceSoft}
+        />
+      </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Ulangi</Text>
@@ -197,12 +241,7 @@ export function AlarmForm({ initialValues, submitLabel, onSubmit, submitting }: 
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Tingkat Kesulitan</Text>
-        <DifficultySelector
-          value={difficultyLevel}
-          isPro={isPro}
-          onChange={setDifficultyLevel}
-          onProLocked={handleDifficultyLocked}
-        />
+        <DifficultySelector value={difficultyLevel} onChange={setDifficultyLevel} />
       </View>
 
       <View style={styles.section}>
@@ -346,6 +385,11 @@ const styles = StyleSheet.create({
     color: Colors.accent,
     fontSize: 13,
     lineHeight: 19,
+  },
+  switchLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   switchRow: {
     flexDirection: 'row',

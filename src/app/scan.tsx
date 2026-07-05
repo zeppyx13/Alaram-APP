@@ -18,15 +18,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DetectionStatusCard } from '@/components/DetectionStatusCard';
 import { MathChallengeCard } from '@/components/MathChallengeCard';
 import { AppButton } from '@/components/ui/AppButton';
+import { useDialog } from '@/components/ui/AppDialog';
+import {
+  WAKE_TOKEN_EMERGENCY_DISMISS_COST,
+  WAKE_TOKEN_SKIP_COST,
+} from '@/constants/difficulty';
 import { getObjectIcon, type IoniconName } from '@/constants/objects';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAlarmSound } from '@/hooks/use-alarm-sound';
 import { useAuth } from '@/hooks/use-auth';
 import { useModel } from '@/hooks/use-model';
+import { useWakeTokens } from '@/hooks/use-wake-tokens';
 import { stopNativeRinging } from '@/native/native-alarm';
 import { dismissAlarmLog, getCustomAlarmSounds, triggerAlarmLog } from '@/services/api';
 import type { WakeResult } from '@/types/gamification';
 import { normalizeDifficultyLevel, normalizeSoundKey } from '@/utils/alarm';
+import { getApiErrorMessage, isInsufficientWakeTokensError } from '@/utils/api-error';
 import { difficultyLabel } from '@/utils/gamification';
 import { notifyIotAlarmDismissed, notifyIotAlarmRingingOnce } from '@/utils/iot-alarm-events';
 import { saveLatestWakeResult } from '@/utils/storage';
@@ -77,7 +84,9 @@ export default function ScanScreen() {
   const { model, loading: modelLoading, error: modelError } = useModel();
   const { playAlarm, stopAlarm } = useAlarmSound();
   const { user } = useAuth();
-  const canSkipMathQuestion = Boolean(user?.isPro);
+  const { spendSkip, spendEmergencyDismiss } = useWakeTokens();
+  const { alert, confirm } = useDialog();
+  const isPro = Boolean(user?.isPro);
 
   const isMountedRef = useRef(false);
   const isProcessingRef = useRef(false);
@@ -97,6 +106,7 @@ export default function ScanScreen() {
   const [questions, setQuestions] = useState<MathQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [customSoundUrl, setCustomSoundUrl] = useState(paramCustomSoundUrl);
+  const [skipping, setSkipping] = useState(false);
 
   // Refs the realtime loop reads (state closures are stale inside the loop).
   const scanStageRef = useRef(scanStage);
@@ -262,14 +272,137 @@ export default function ScanScreen() {
     });
   }, [questions.length, completeAlarmDismiss]);
 
-  const handleSkipQuestion = useCallback(() => {
-    if (!canSkipMathQuestion) return;
+  const rerollCurrentQuestion = useCallback(() => {
     setQuestions((prev) => {
       const next = [...prev];
       next[currentQuestionIndex] = generateReplacementQuestion(difficultyLevel);
       return next;
     });
-  }, [canSkipMathQuestion, currentQuestionIndex, difficultyLevel]);
+  }, [currentQuestionIndex, difficultyLevel]);
+
+  // Pro: skip is free (reroll locally, log in background). Free: costs Wake Tokens.
+  const handleSkipQuestion = useCallback(async () => {
+    if (skipping) return;
+    const alarmId = params.alarmId;
+
+    if (isPro) {
+      rerollCurrentQuestion();
+      if (alarmId) {
+        spendSkip({ alarmId, difficultyLevel, questionIndex: currentQuestionIndex }).catch(() => {});
+      }
+      return;
+    }
+
+    if (!alarmId) return;
+    setSkipping(true);
+    try {
+      await spendSkip({ alarmId, difficultyLevel, questionIndex: currentQuestionIndex });
+      rerollCurrentQuestion();
+    } catch (err) {
+      if (isInsufficientWakeTokensError(err)) {
+        const buy = await confirm({
+          title: 'Not enough Wake Tokens',
+          message: `You need ${WAKE_TOKEN_SKIP_COST} Wake Tokens to skip this question.`,
+          confirmText: 'Buy Wake Tokens',
+          cancelText: 'Continue Challenge',
+        });
+        if (buy) router.push('/wake-tokens');
+      } else {
+        await alert({ title: 'Gagal', message: getApiErrorMessage(err, 'Gagal skip soal.') });
+      }
+    } finally {
+      setSkipping(false);
+    }
+  }, [skipping, isPro, params.alarmId, difficultyLevel, currentQuestionIndex, rerollCurrentQuestion, spendSkip, confirm, alert]);
+
+  // Emergency Dismiss: stop the alarm without finishing the challenge.
+  const completeEmergencyDismiss = useCallback(async () => {
+    if (isDismissedRef.current) return;
+    isDismissedRef.current = true;
+    setScanStage('success');
+    setStatus('Alarm dimatikan (Emergency Dismiss).');
+    stopAlarm();
+    stopNativeRinging();
+    if (params.alarmId) notifyIotAlarmDismissed(params.alarmId).catch(() => {});
+
+    const fallbackDuration = Math.max(0, Math.round((Date.now() - ringStartRef.current) / 1000));
+    const result: WakeResult = {
+      alarmId: params.alarmId ?? '',
+      alarmLabel: 'Alarm',
+      targetObject,
+      targetName,
+      difficultyLevel,
+      difficultyLabel: difficultyLabel(difficultyLevel),
+      method: 'emergency_dismiss',
+      wakeDurationSeconds: fallbackDuration,
+      xpEarned: 0,
+      totalXpAfter: 0,
+      levelBefore: 1,
+      levelAfter: 1,
+      levelUp: false,
+      currentStreak: 0,
+      bestStreak: 0,
+      completedAt: new Date().toISOString(),
+    };
+    await saveLatestWakeResult(result).catch(() => {});
+    setTimeout(() => router.replace('/wake-result'), 700);
+  }, [params.alarmId, stopAlarm, targetObject, targetName, difficultyLevel]);
+
+  const handleEmergencyDismiss = useCallback(async () => {
+    if (isDismissedRef.current) return;
+    const alarmId = params.alarmId;
+
+    const ok = await confirm(
+      isPro
+        ? {
+            title: 'Emergency Dismiss',
+            message:
+              'This will stop the alarm without completing the challenge.\nIncluded with Pro.',
+            confirmText: 'Dismiss Alarm',
+            cancelText: 'Cancel',
+            destructive: true,
+          }
+        : {
+            title: 'Emergency Dismiss',
+            message: `This will stop the alarm without completing the challenge.\nCost: ${WAKE_TOKEN_EMERGENCY_DISMISS_COST} Wake Tokens.`,
+            confirmText: `Use ${WAKE_TOKEN_EMERGENCY_DISMISS_COST} Wake Tokens`,
+            cancelText: 'Cancel',
+            destructive: true,
+          },
+    );
+    if (!ok) return;
+
+    // No alarm id (edge case): just stop locally.
+    if (!alarmId) {
+      await completeEmergencyDismiss();
+      return;
+    }
+
+    try {
+      await spendEmergencyDismiss({ alarmId, method: 'emergency_dismiss' });
+      await completeEmergencyDismiss();
+    } catch (err) {
+      // Pro is entitled — never trap them on a backend hiccup.
+      if (isPro) {
+        await completeEmergencyDismiss();
+        return;
+      }
+      if (isInsufficientWakeTokensError(err)) {
+        const buy = await confirm({
+          title: 'Not enough Wake Tokens',
+          message: `You need ${WAKE_TOKEN_EMERGENCY_DISMISS_COST} Wake Tokens for Emergency Dismiss.`,
+          confirmText: 'Buy Wake Tokens',
+          cancelText: 'Continue Challenge',
+        });
+        if (buy) router.push('/wake-tokens');
+      } else {
+        await alert({
+          title: 'Gagal',
+          message: getApiErrorMessage(err, 'This alarm could not be dismissed.'),
+        });
+      }
+    }
+  }, [params.alarmId, isPro, confirm, alert, spendEmergencyDismiss, completeEmergencyDismiss]);
 
   // Realtime tensor stream. Each frame arrives as a Tensor3D we must dispose.
   const handleCameraStream = useCallback(
@@ -329,6 +462,10 @@ export default function ScanScreen() {
     },
     [targetObject, handleObjectMatched],
   );
+
+  const emergencyLabel = isPro
+    ? 'Emergency Dismiss • Pro'
+    : `Emergency Dismiss • ${WAKE_TOKEN_EMERGENCY_DISMISS_COST} Wake Tokens`;
 
   // --- Permission states ---
   if (!permission) {
@@ -401,11 +538,15 @@ export default function ScanScreen() {
               difficultyLevel={difficultyLevel}
               questions={questions}
               currentIndex={currentQuestionIndex}
-              canSkip={canSkipMathQuestion}
+              isPro={isPro}
+              skipping={skipping}
               onCorrectAnswer={handleCorrectAnswer}
               onSkipQuestion={handleSkipQuestion}
             />
             <Text style={styles.mathHint}>Alarm tetap berbunyi sampai semua soal benar.</Text>
+            <View style={styles.emergencyWrap}>
+              <AppButton title={emergencyLabel} variant="danger" onPress={handleEmergencyDismiss} />
+            </View>
           </SafeAreaView>
         </KeyboardAvoidingView>
       ) : (
@@ -427,6 +568,9 @@ export default function ScanScreen() {
             ) : (
               <DetectionStatusCard status={status} matched={matched} />
             )}
+            <View style={styles.emergencyWrap}>
+              <AppButton title={emergencyLabel} variant="danger" onPress={handleEmergencyDismiss} />
+            </View>
           </View>
         </SafeAreaView>
       )}
@@ -533,5 +677,8 @@ const styles = StyleSheet.create({
     color: Colors.textSubtle,
     fontSize: 12,
     textAlign: 'center',
+  },
+  emergencyWrap: {
+    marginTop: Spacing.sm,
   },
 });

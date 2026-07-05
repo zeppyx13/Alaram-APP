@@ -18,6 +18,7 @@ export function normalizeDifficultyLevel(value: unknown): DifficultyLevel {
   const n = typeof value === 'string' ? Number(value) : value;
   if (n === 2) return 2;
   if (n === 3) return 3;
+  if (n === 4) return 4;
   return 1;
 }
 

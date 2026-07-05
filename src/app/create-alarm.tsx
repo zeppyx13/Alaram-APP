@@ -61,7 +61,7 @@ export default function CreateAlarmScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View>
-            <AlarmForm submitLabel="Simpan Alarm" onSubmit={handleSubmit} submitting={submitting} />
+            <AlarmForm mode="create" submitLabel="Simpan Alarm" onSubmit={handleSubmit} submitting={submitting} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

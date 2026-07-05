@@ -13,6 +13,20 @@ export function getApiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan
   return fallback;
 }
 
+// Detect insufficient Wake Token balance across code or message shapes.
+export function isInsufficientWakeTokensError(error: unknown): boolean {
+  if (!isAxiosError(error)) return false;
+  const data = error.response?.data as
+    | { code?: string; error?: string; message?: string }
+    | undefined;
+  const code = `${data?.code ?? ''} ${data?.error ?? ''}`.toLowerCase();
+  if (code.includes('insufficient_wake_tokens') || code.includes('insufficient')) {
+    return true;
+  }
+  const message = (data?.message ?? '').toLowerCase();
+  return message.includes('not enough') || message.includes('insufficient');
+}
+
 // Detect "email not verified" login failures across the shapes the backend
 // might use: error code field, or a message containing "verif".
 export function isEmailNotVerifiedError(error: unknown): boolean {

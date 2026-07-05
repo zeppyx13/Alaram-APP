@@ -27,6 +27,13 @@ import type {
   IotDeviceEvent,
   UpdateIotDevicePayload,
 } from '@/types/iot';
+import type {
+  WakeTokenCheckout,
+  WakeTokenPackage,
+  WakeTokenSpendResult,
+  WakeTokenTransaction,
+  WakeTokenWallet,
+} from '@/types/wake-token';
 import {
   normalizeGamificationMe,
   normalizeLeaderboardEntry,
@@ -442,4 +449,96 @@ export async function getIotEvents(params?: {
 }): Promise<IotDeviceEvent[]> {
   const res = await api.get('/iot/events', { params });
   return asArray<IotDeviceEvent>(unwrap(res.data));
+}
+
+// --- Wake Tokens ---
+// Backend may nest the wallet under { wallet } or return it flat. Keep callers safe.
+function normalizeWallet(value: unknown): WakeTokenWallet {
+  const w = (value ?? {}) as Record<string, unknown>;
+  const inner = (w.wallet ?? w) as Record<string, unknown>;
+  const n = (v: unknown) => {
+    const x = typeof v === 'string' ? Number(v) : (v as number);
+    return typeof x === 'number' && !Number.isNaN(x) ? x : 0;
+  };
+  return {
+    balance: n(inner.balance ?? inner.tokens ?? inner.wakeTokens),
+    totalPurchased: n(inner.totalPurchased),
+    totalSpent: n(inner.totalSpent),
+    totalBonus: n(inner.totalBonus),
+  };
+}
+
+export async function getWakeTokenWallet(): Promise<WakeTokenWallet> {
+  const res = await api.get('/wake-tokens/me');
+  return normalizeWallet(unwrap(res.data));
+}
+
+export async function getWakeTokenPackages(): Promise<WakeTokenPackage[]> {
+  const res = await api.get('/wake-tokens/packages');
+  const raw = asArray<Record<string, unknown>>(unwrap(res.data));
+  return raw.map((p) => ({
+    key: String(p.key ?? p.packageKey ?? ''),
+    tokens: Number(p.tokens ?? p.amount ?? 0),
+    price: Number(p.price ?? p.priceIdr ?? 0),
+    label: String(p.label ?? p.name ?? `${p.tokens ?? 0} Wake Tokens`),
+  }));
+}
+
+export async function getWakeTokenTransactions(params?: {
+  limit?: number;
+}): Promise<WakeTokenTransaction[]> {
+  const res = await api.get('/wake-tokens/transactions', {
+    params: { limit: params?.limit ?? 50 },
+  });
+  const raw = asArray<Record<string, unknown>>(unwrap(res.data));
+  return raw.map((t) => ({
+    id: String(t.id ?? ''),
+    type: String(t.type ?? ''),
+    reason: String(t.reason ?? t.description ?? ''),
+    amount: Number(t.amount ?? 0),
+    balanceBefore: Number(t.balanceBefore ?? 0),
+    balanceAfter: Number(t.balanceAfter ?? 0),
+    createdAt: String(t.createdAt ?? ''),
+  }));
+}
+
+export async function checkoutWakeTokenPackage(packageKey: string): Promise<WakeTokenCheckout> {
+  const res = await api.post('/wake-tokens/checkout', { packageKey });
+  return unwrap<WakeTokenCheckout>(res.data);
+}
+
+function normalizeSpendResult(value: unknown): WakeTokenSpendResult {
+  const v = (value ?? {}) as Record<string, unknown>;
+  const inner = (v.data ?? v) as Record<string, unknown>;
+  const innerWallet = inner.wallet as Record<string, unknown> | undefined;
+  const hasWallet =
+    innerWallet != null || inner.balance != null || inner.tokens != null;
+  return {
+    wallet: hasWallet ? normalizeWallet(inner) : null,
+    includedWithPro: Boolean(inner.includedWithPro),
+  };
+}
+
+export async function spendWakeTokenForSkipQuestion(payload: {
+  alarmId: string | number;
+  difficultyLevel: number;
+  questionIndex: number;
+}): Promise<WakeTokenSpendResult> {
+  const res = await api.post('/wake-tokens/spend/skip-question', {
+    alarmId: Number(payload.alarmId),
+    difficultyLevel: payload.difficultyLevel,
+    questionIndex: payload.questionIndex,
+  });
+  return normalizeSpendResult(res.data);
+}
+
+export async function spendWakeTokenForEmergencyDismiss(payload: {
+  alarmId: string | number;
+  method?: 'emergency_dismiss';
+}): Promise<WakeTokenSpendResult> {
+  const res = await api.post('/wake-tokens/spend/emergency-dismiss', {
+    alarmId: Number(payload.alarmId),
+    method: payload.method ?? 'emergency_dismiss',
+  });
+  return normalizeSpendResult(res.data);
 }

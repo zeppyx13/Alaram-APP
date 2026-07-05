@@ -189,20 +189,27 @@ function generateHardcoreQuestion(): MathQuestion {
 }
 
 export function getQuestionCountForDifficulty(difficultyLevel: DifficultyLevel): number {
+  if (difficultyLevel === 4) return 6;
   if (difficultyLevel === 3) return 3;
   if (difficultyLevel === 2) return 1;
   return 0;
 }
+
+// Hardcore-tier generator for level 3+; Focus generator for level 2.
+const useHardcore = (difficultyLevel: DifficultyLevel) => difficultyLevel >= 3;
 
 export function generateMathQuestions(difficultyLevel: DifficultyLevel): MathQuestion[] {
   const count = getQuestionCountForDifficulty(difficultyLevel);
   if (count <= 0) return [];
 
   const questions: MathQuestion[] = [];
+  let guard = 0;
 
-  while (questions.length < count) {
-    const question =
-      difficultyLevel === 3 ? generateHardcoreQuestion() : generateFocusQuestion();
+  while (questions.length < count && guard < count * 20) {
+    guard += 1;
+    const question = useHardcore(difficultyLevel)
+      ? generateHardcoreQuestion()
+      : generateFocusQuestion();
 
     const alreadyExists = questions.some((item) => item.prompt === question.prompt);
 
@@ -215,5 +222,5 @@ export function generateMathQuestions(difficultyLevel: DifficultyLevel): MathQue
 }
 
 export function generateReplacementQuestion(difficultyLevel: DifficultyLevel): MathQuestion {
-  return difficultyLevel === 3 ? generateHardcoreQuestion() : generateFocusQuestion();
+  return useHardcore(difficultyLevel) ? generateHardcoreQuestion() : generateFocusQuestion();
 }
